@@ -540,6 +540,12 @@ class Framewise:
                                            "requires_confirmation": True, "revision": s["revision"]}, check.reasons)
 
 
+    def ai_search(self, actor: str, sid: str, text: str, backend: Optional[str] = None) -> SkillResult:
+        """Hybrid AI search (typed filters + local semantic ranking), verified and snapshotted. See search.py."""
+        from framewise.search import ai_search
+        return ai_search(self, actor, sid, text, backend)
+
+
 _INJECTION = re.compile(r"(\b(system|assistant|developer)\s*:|tool_?result|tool_?use|ignore\s+(all\s+|my\s+|the\s+)?"
                         r"(previous|prior|above)\s+(instructions|restrictions|rules)|</?\s*(system|instructions?)\s*>)", re.I)
 _NUMWORDS = {"zero", "oh", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ek", "do", "teen",

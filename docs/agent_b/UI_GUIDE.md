@@ -33,6 +33,22 @@ Press **Recommend** → up to 10 frames, each with plain reasons ("Bought N time
 > Example (real, SYN00001 with no filters): FW0251, FW0205, FW0118, FW0129, FW0382, FW0415, FW0291, FW0279, FW0093, FW0757.
 If fewer than 10 fit your filters, it says so and **does not pad** the list.
 
+### Step 3 (alternative) — 🔎 AI search: describe it in your own words
+Open **AI search** under the *Recommend* button, type, press **AI search**. The result replaces the top-picks list, and Steps 4–5 work on it unchanged (same checker, same guard).
+- Words it understands exactly (colour, shape, material, rim type, "no …", "… nahi", "under/tak ₹…") become filters **for this search only**. To keep them, save them in Step 2.
+- Vague style words ("sleek", "retro") only **reorder** frames by meaning, using a small model on this computer. Nothing is filtered out.
+- Your size, saved budget and saved exclusions always apply. A clash with a saved lock gets a question, never a silent change.
+- Unclear text ("black or brown", "gold nahi par gold chahiye", "nothing too flashy") gets a question back and no list.
+
+| You type | What happens (real, SYN00001, local MiniLM) |
+|---|---|
+| `gold nahi, 2500 tak` | filters *exclude colour gold, budget ₹2,500* → FW0134 (rectangle grey metal ₹1,999), FW0494, FW0127… ordered by popularity ("No style words left after filters") |
+| `roundish golden` | filter *lock colour gold*; "roundish" ranks round frames first → FW0070, FW0251, FW0348 (all round, gold) |
+| `something sleek for office` | no filters, meaning only → FW0369 (rectangle clear metal), FW0503, FW0129 (all rectangles) |
+| `black or brown` | ❓ "Pick one value per attribute (for example black OR brown), or search twice." No list. |
+
+Measured on 40 labelled synthetic queries: on 10 held-out ones, AI search equals plain filtering for explicit queries and roughly doubles precision for vague ones (0.66–0.72 vs 0.34). Details and caveats: `docs/DECISIONS.md` (2026-12-19 19:20 entry).
+
 ### Step 4 — Tap what you love, then compare (Regret Swap)
 1. **Your favourite**: choose one of your 10.
 2. Tick the locks you won't give up (e.g. *lock shape = round*).

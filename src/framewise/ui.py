@@ -304,9 +304,37 @@ st.caption("Up to 10 frames in your size, ranked by how popular they have been, 
 if st.button("Recommend", type="primary"):
     S["rec"] = app.recommend_frames(actor, sid)
     S["alt"] = S["prop"] = None
+    S["rec_is_search"] = False
+from framewise.flags import enabled as _flag_on
+if _flag_on("ENABLE_AI_SEARCH"):
+    with st.expander("🔎 AI search — or describe what you want in your own words", expanded=bool(S.get("rec_is_search"))):
+        st.caption("Examples: *gold nahi, 2500 tak* · *round metal under 2k* · *something sleek for office* · "
+                   "*retro vintage look*. Words we understand exactly become filters **for this search only**; vague "
+                   "style words only reorder frames by meaning (a small model running on this computer). Your size, "
+                   "saved budget and exclusions are always kept. Unclear or contradictory text gets a question back, "
+                   "not a guess.")
+        q = st.text_input("Describe the frames you want", key="ai_q", max_chars=200)
+        if st.button("AI search"):
+            with st.spinner("Searching (the first search loads the local model, a few seconds)…"):
+                S["rec"] = app.ai_search(actor, sid, q)
+            S["rec_is_search"] = True
+            S["alt"] = S["prop"] = None
 rec = S.get("rec")
 if rec is not None:
     _show(rec)
+    if rec.data.get("interpret") is not None:  # AI search result: show what was understood and how
+        it_ = rec.data["interpret"]
+        if rec.status.value == "ASK" and rec.data.get("question"):
+            st.info("❓ " + rec.data["question"])
+        if rec.data.get("filters_applied"):
+            st.markdown("**Filters understood (this search only):** " + ", ".join(
+                f"{o['kind']} {o.get('attribute') or ''} {o['value']}".replace("  ", " ") for o in rec.data["filters_applied"]))
+        if rec.data.get("note"):
+            st.caption(rec.data["note"])
+        if rec.data.get("ignored_words"):
+            st.caption("Not used (we have no data for it): " + ", ".join(rec.data["ignored_words"]))
+        st.caption(f"Understood by: {it_.get('path')} ({it_.get('provider_outcome')}) · ranking: "
+                   f"{rec.data.get('backend', '—')} on this computer · catalogue rows are never sent to an AI provider.")
     if rec.status.value == "OK":
         st.success(f"{len(rec.data['frame_ids'])} frame(s) found.")
         cat = ds.catalog.set_index("frame_id")

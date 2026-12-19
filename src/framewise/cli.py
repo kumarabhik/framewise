@@ -223,7 +223,24 @@ def _cmd_bench(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_search_eval(args: argparse.Namespace) -> int:
+    from framewise.config import load_config
+    from framewise.data.adapter import load_dataset
+    from framewise.evals.search_eval import run_search_eval, save, to_markdown
+    cfg = load_config(args.config)
+    r = run_search_eval(load_dataset(args.data_dir, cfg), cfg, backend=args.backend)
+    print(to_markdown(r))
+    print("reports:", save(r, args.out))
+    return 0
+
+
 def _add_core(sub: Any) -> None:
+    se = sub.add_parser("search-eval", help="AI search: exact-filter vs semantic vs hybrid on labelled queries")
+    se.add_argument("--data-dir", default=DEFAULT_DATA)
+    se.add_argument("--config", default=DEFAULT_CONFIG)
+    se.add_argument("--backend", default="auto", choices=["auto", "minilm", "tfidf"])
+    se.add_argument("--out", default="artifacts/search")
+    se.set_defaults(func=_cmd_search_eval)
     dsh = sub.add_parser("dashboard", help="read-only engineering dashboard over saved eval artifacts")
     dsh.add_argument("--headless", action="store_true")
     dsh.set_defaults(func=_cmd_dashboard)
