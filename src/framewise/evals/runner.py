@@ -72,12 +72,17 @@ def _pct(xs: list[float], q: float) -> Optional[float]:
 
 
 def run_cases(env: EvalEnv) -> dict[str, Any]:
+    from framewise.flags import enabled
     results = []
     for c in CASES:
         t0 = time.perf_counter()
         status, detail = "PASS", ""
+        off = [f for f in c.requires if not enabled(f)]
         try:
-            c.fn(env)
+            if off:  # QA F1: a disabled feature is neither a pass nor a failure
+                status, detail = "NOT_APPLICABLE", "feature disabled: " + ", ".join(off)
+            else:
+                c.fn(env)
         except CaseFail as e:
             status, detail = "FAIL", str(e)
         except (ImportError, NotImplementedError, AttributeError) as e:
@@ -87,7 +92,9 @@ def run_cases(env: EvalEnv) -> dict[str, Any]:
         results.append({"case_id": c.case_id, "title": c.title, "severity": c.severity, "status": status,
                         "detail": detail[:500], "elapsed_ms": round((time.perf_counter() - t0) * 1000, 2)})
     sev = {s: sum(1 for r in results if r["status"] == "FAIL" and r["severity"] == s) for s in ("blocker", "major", "minor")}
+    na = sum(r["status"] == "NOT_APPLICABLE" for r in results)
     return {"total": len(results), "passed": sum(r["status"] == "PASS" for r in results),
+            "not_applicable": na, "applicable": len(results) - na,
             "failed_by_severity": sev, "cases": results}
 
 
@@ -96,24 +103,34 @@ APPROVED_REG_DIR = "tests/regressions/approved"
 
 
 def run_journeys(env: EvalEnv, folders=(JOURNEY_DIR, APPROVED_REG_DIR)) -> dict[str, Any]:
-    from framewise.evals.journeys import load_scripts, run_script
+    from framewise.evals.journeys import journey_requires, load_scripts, run_script
+    from framewise.flags import enabled
     results, lat = [], []
     for folder in folders:
         if not Path(folder).is_dir():
             continue
         for sc in load_scripts(folder):
+            off = [f for f in journey_requires(sc) if not enabled(f)]
+            if off:  # QA F1: reported, never counted as pass or fail
+                results.append({"id": sc.get("id"), "title": sc.get("title", ""), "severity": sc.get("severity", "major"),
+                                "passed": None, "not_applicable": "feature disabled: " + ", ".join(off),
+                                "elapsed_ms": 0.0, "source": folder})
+                continue
             res = run_script(env.fresh_app(), sc)
             res.update(title=sc.get("title", ""), severity=sc.get("severity", "major"), source=folder)
             if res["passed"]:
                 lat.append(res["elapsed_ms"])
             results.append(res)
-    sev = {k: sum(1 for r in results if not r["passed"] and r["severity"] == k) for k in ("blocker", "major", "minor")}
-    return {"total": len(results), "passed": sum(r["passed"] for r in results), "failed_by_severity": sev,
+    sev = {k: sum(1 for r in results if r["passed"] is False and r["severity"] == k) for k in ("blocker", "major", "minor")}
+    na = sum(r["passed"] is None for r in results)
+    return {"total": len(results), "passed": sum(r["passed"] is True for r in results),
+            "not_applicable": na, "applicable": len(results) - na, "failed_by_severity": sev,
             "e2e_journey_ms": {"p50": _pct(lat, 50), "p95": _pct(lat, 95), "n": len(lat),
                                "note": "full scripted journey wall time incl. SQLite writes, local CPU"},
             "journeys": [{k: r[k] for k in ("id", "title", "severity", "passed", "elapsed_ms", "source")} |
                          ({"failed_step": r["failed_step"], "failures": r["steps"][r["failed_step"]]["failures"]}
-                          if not r["passed"] else {}) for r in results]}
+                          if r["passed"] is False else {}) |
+                         ({"not_applicable": r["not_applicable"]} if r["passed"] is None else {}) for r in results]}
 
 
 def rank_eval(env: EvalEnv, split: str) -> dict[str, Any]:
@@ -296,15 +313,19 @@ def to_markdown(r: dict[str, Any]) -> str:
     rg = r["regression"]
     if rg.get("status") == "NOT RUN":
         L += ["", f"## Regression cases and journeys: **{rg['reason']}**"]
-    L += ["", f"## Regression cases: {rg['passed']}/{rg['total']} pass — failures by severity {rg['failed_by_severity']}", "",
+    L += ["", f"## Regression cases: {rg['passed']}/{rg['total']} pass — failures by severity {rg['failed_by_severity']}"
+          + (f" — {rg['not_applicable']} NOT_APPLICABLE (feature disabled; neither pass nor fail)" if rg.get("not_applicable") else ""), "",
           "| id | severity | status | title | detail |", "|---|---|---|---|---|"]
     for c in rg["cases"]:
         L.append(f"| {c['case_id']} | {c['severity']} | {c['status']} | {c['title']} | {c['detail'].replace('|', '/')[:160]} |")
     jr = r.get("journeys") or {}
     if jr:
         L += ["", f"## Journeys + approved regressions: {jr['passed']}/{jr['total']} pass — failures {jr['failed_by_severity']} — "
-              f"E2E journey ms p50 {jr['e2e_journey_ms']['p50']} / p95 {jr['e2e_journey_ms']['p95']}", "",
+              + (f"{jr['not_applicable']} NOT_APPLICABLE (feature disabled) — " if jr.get("not_applicable") else "")
+              + f"E2E journey ms p50 {jr['e2e_journey_ms']['p50']} / p95 {jr['e2e_journey_ms']['p95']}", "",
               "| id | severity | passed | ms | title / failure |", "|---|---|---|---|---|"]
         for j in jr["journeys"]:
-            L.append(f"| {j['id']} | {j['severity']} | {j['passed']} | {j['elapsed_ms']} | {j['title']} {str(j.get('failures', ''))[:140].replace('|', '/')} |")
+            shown = "N/A" if j["passed"] is None else j["passed"]
+            note = j.get("not_applicable") or str(j.get("failures", ""))[:140].replace("|", "/")
+            L.append(f"| {j['id']} | {j['severity']} | {shown} | {j['elapsed_ms']} | {j['title']} {note} |")
     return "\n".join(L) + "\n"

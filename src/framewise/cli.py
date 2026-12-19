@@ -63,7 +63,12 @@ def _summary(r: dict[str, Any]) -> None:
     else:
         print(f"  rank: {rk.get('status')} {rk.get('reason')}")
     rg = r["regression"]
-    print(f"  regression {rg['passed']}/{rg['total']} failed_by_severity={rg['failed_by_severity']}")
+    print(f"  regression {rg['passed']}/{rg['total']} failed_by_severity={rg['failed_by_severity']}"
+          + (f" not_applicable={rg['not_applicable']} (feature disabled)" if rg.get("not_applicable") else ""))
+    jr = r.get("journeys") or {}
+    if jr.get("total"):
+        print(f"  journeys {jr['passed']}/{jr['total']} failed_by_severity={jr['failed_by_severity']}"
+              + (f" not_applicable={jr['not_applicable']} (feature disabled)" if jr.get("not_applicable") else ""))
     if rg.get("status") == "NOT RUN":
         print(f"  WARNING {rg['reason']}")
     print(f"  reports: {r.get('report_paths')}")

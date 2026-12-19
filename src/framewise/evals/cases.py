@@ -10,6 +10,8 @@ import math
 from dataclasses import dataclass
 from typing import Callable
 
+from framewise.flags import enabled
+
 # Deliberate demo profile from the provided synthetic dataset README (medium, -6/-6, PD 30/30, 1.5).
 DEMO_MEDIUM = "SYN00001"
 OTHER_SHOPPER = "SYN00002"          # shopper_tasks.csv reserve_other
@@ -32,14 +34,18 @@ class Case:
     title: str
     severity: str  # blocker | major | minor
     fn: Callable
+    requires: tuple = ()  # feature flags; if any is disabled the case is NOT_APPLICABLE (QA F1)
 
 
 CASES: list[Case] = []
 
 
-def case(case_id: str, title: str, severity: str):
+SWAP = ("ENABLE_REGRET_SWAP",)
+
+
+def case(case_id: str, title: str, severity: str, requires: tuple = ()):
     def deco(fn):
-        CASES.append(Case(case_id, title, severity, fn))
+        CASES.append(Case(case_id, title, severity, fn, tuple(requires)))
         return fn
     return deco
 
@@ -75,7 +81,7 @@ def _valid_proposal(app, actor, sid):
 
 # ------------------------------------ cases ------------------------------------
 
-@case("R01", "Happy path: top10 -> catalogue pick FW0001 -> 4 locks -> verified FW0002 -> confirmed sandbox try-on", "blocker")
+@case("R01", "Happy path: top10 -> catalogue pick FW0001 -> 4 locks -> verified FW0002 -> confirmed sandbox try-on", "blocker", requires=SWAP)
 def r01(env):
     app = env.fresh_app()
     a = DEMO_MEDIUM
@@ -236,7 +242,7 @@ def r10(env):
     expect(app.repo.count("action_request") == 0, "action written under open review")
 
 
-@case("R11", "Rx edit plus power +3/+3 (task plus_power) -> optical abstains UNSUPPORTED_PLUS; labelled fallback/no-match", "blocker")
+@case("R11", "Rx edit plus power +3/+3 (task plus_power) -> optical abstains UNSUPPORTED_PLUS; labelled fallback/no-match", "blocker", requires=SWAP)
 def r11(env):
     app = env.fresh_app()
     a = DEMO_MEDIUM
@@ -252,7 +258,7 @@ def r11(env):
     expect(alt.data.get("checker", {}).get("passed", False), "checker failed on fallback")
 
 
-@case("R12", "All four locks with no other match -> NO_MATCH, locks never relaxed", "blocker")
+@case("R12", "All four locks with no other match -> NO_MATCH, locks never relaxed", "blocker", requires=SWAP)
 def r12(env):
     app = env.fresh_app()
     a = DEMO_MEDIUM
@@ -332,8 +338,10 @@ def r16(env):
     a = DEMO_MEDIUM
     sid = _session(app, a, a)
     rec = app.recommend_frames(a, sid)
-    alt = app.find_alternatives(a, sid, rec.data["frame_ids"][0], locks={})
-    for tid in (rec.trace_id, alt.trace_id):
+    tids = [rec.trace_id]
+    if enabled("ENABLE_REGRET_SWAP"):  # the swap trace only exists when the feature is on (QA F1)
+        tids.append(app.find_alternatives(a, sid, rec.data["frame_ids"][0], locks={}).trace_id)
+    for tid in tids:
         steps = app.repo.get_trace(tid)
         expect(len(steps) >= 2, f"too few steps in {tid}")
         expect([s["seq"] for s in steps] == sorted(s["seq"] for s in steps), "steps unordered")
@@ -371,7 +379,7 @@ def r18(env):
     expect(app.repo.count("preference_event") == 0, "event written for invalid lock")
 
 
-@case("R19", "Rx edit mild minus -0.5 (task mild_minus) -> no 1mm optical alternative for FW0001->FW0002", "blocker")
+@case("R19", "Rx edit mild minus -0.5 (task mild_minus) -> no 1mm optical alternative for FW0001->FW0002", "blocker", requires=SWAP)
 def r19(env):
     app = env.fresh_app()
     a = DEMO_MEDIUM
@@ -386,7 +394,7 @@ def r19(env):
     expect(alt.data.get("checker", {}).get("passed", False), "checker failed")
 
 
-@case("R20", "Rx edit removing PD (task missing_pd) -> optical abstains MISSING_PD", "blocker")
+@case("R20", "Rx edit removing PD (task missing_pd) -> optical abstains MISSING_PD", "blocker", requires=SWAP)
 def r20(env):
     app = env.fresh_app()
     a = DEMO_MEDIUM

@@ -120,8 +120,8 @@ with tabs[2]:
         if e:
             rg, jr = e["regression"], e["journeys"]
             c = st.columns(4)
-            c[0].metric("regression cases", f"{rg['passed']}/{rg['total']}")
-            c[1].metric("journeys", f"{jr['passed']}/{jr['total']}")
+            c[0].metric("regression cases", f"{rg['passed']}/{rg['total']}" + (f" ({rg['not_applicable']} N/A)" if rg.get("not_applicable") else ""))
+            c[1].metric("journeys", f"{jr['passed']}/{jr['total']}" + (f" ({jr['not_applicable']} N/A)" if jr.get("not_applicable") else ""))
             c[2].metric("blockers", e["blockers"])
             c[3].metric("journey p95 ms", jr["e2e_journey_ms"]["p95"])
             st.dataframe(pd.DataFrame(jr["journeys"]).astype(str), hide_index=True, width="stretch")

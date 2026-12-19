@@ -87,3 +87,48 @@ def test_metrics_empty_cohort():
 def test_metrics_nonempty_unchanged():
     m = _metrics([1, 5, None, 11])
     assert m["hit_at_10"] == 0.5 and m["hit_at_5"] == 0.5 and m["mrr_at_10"] == round((1 + 0.2) / 4, 4)
+
+
+# ---------- F1: disabled features are NOT_APPLICABLE, never pass or fail ----------
+
+def _fake_cases(monkeypatch):
+    import framewise.evals.runner as runner
+    from framewise.evals.cases import Case
+
+    def boom(env):
+        raise AssertionError("must not run when its feature is off")
+    fake = [Case("X1", "needs swap", "blocker", boom, ("ENABLE_REGRET_SWAP",)),
+            Case("X2", "no deps", "blocker", lambda env: None)]
+    monkeypatch.setattr(runner, "CASES", fake)
+    return runner
+
+
+def test_swap_cases_not_applicable_when_disabled(monkeypatch):
+    runner = _fake_cases(monkeypatch)
+    monkeypatch.setenv("ENABLE_REGRET_SWAP", "0")
+    r = runner.run_cases(None)
+    st = {c["case_id"]: c["status"] for c in r["cases"]}
+    assert st == {"X1": "NOT_APPLICABLE", "X2": "PASS"}
+    assert r["passed"] == 1 and r["not_applicable"] == 1 and r["applicable"] == 1
+    assert r["failed_by_severity"]["blocker"] == 0
+
+
+def test_swap_cases_still_run_and_fail_when_enabled(monkeypatch):
+    runner = _fake_cases(monkeypatch)  # flag pinned on by conftest
+    r = runner.run_cases(None)
+    assert {c["case_id"]: c["status"] for c in r["cases"]}["X1"] == "FAIL"
+    assert r["failed_by_severity"]["blocker"] == 1 and r["not_applicable"] == 0
+
+
+def test_journey_requires_detects_swap_steps():
+    from framewise.evals.journeys import journey_requires
+    assert journey_requires({"steps": [{"call": "session"}, {"call": "alternatives"}]}) == ["ENABLE_REGRET_SWAP"]
+    assert journey_requires({"steps": [{"call": "session"}, {"call": "recommend"}]}) == []
+    assert journey_requires({"requires": ["ENABLE_AB_TESTING"], "steps": []}) == ["ENABLE_AB_TESTING"]
+
+
+def test_real_swap_cases_are_tagged():
+    from framewise.evals.cases import CASES
+    tagged = {c.case_id for c in CASES if "ENABLE_REGRET_SWAP" in c.requires}
+    assert {"R01", "R11", "R12", "R19", "R20"} <= tagged
+    assert "R03" not in tagged and "R05" not in tagged  # guard cases must always run

@@ -206,6 +206,17 @@ def approve_regression(path: str, reviewer: str, out_root: str = "tests/regressi
     return dst
 
 
+SWAP_CALLS = {"alternatives"}
+
+
+def journey_requires(script: dict[str, Any]) -> list[str]:
+    """Feature flags a journey depends on: explicit `requires` plus any swap step (QA F1)."""
+    req = list(script.get("requires", []))
+    if any(st.get("call") in SWAP_CALLS for st in script.get("steps", [])) and "ENABLE_REGRET_SWAP" not in req:
+        req.append("ENABLE_REGRET_SWAP")
+    return req
+
+
 def load_scripts(folder: str) -> list[dict[str, Any]]:
     out = []
     for p in sorted(Path(folder).glob("*.json")):
