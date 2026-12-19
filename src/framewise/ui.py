@@ -126,12 +126,37 @@ with st.sidebar:
         S.update(actor=actor, sid=r.data.get("session_id"), rec=None, alt=None, prop=None)
         _show(r, f"Session started for {actor}")
 
+if S.get("forgot_msg"):
+    st.success(S.pop("forgot_msg"))
 if not S.get("sid"):
     _stepper(1)
     st.info("👈 **Step 1:** choose a shopper in the left sidebar and press **Start session**.")
     st.stop()
 
 actor, sid = S["actor"], S["sid"]
+with st.sidebar:
+    with st.expander("🔒 Privacy · forget my data"):
+        st.caption("Two steps, like a try-on: first see exactly what would be deleted, then confirm. "
+                   "Only your own data can be selected.")
+        if st.button("Show what would be deleted"):
+            S["forget"] = app.propose_forget(actor)
+        fp = S.get("forget")
+        if fp is not None:
+            _show(fp)
+            if fp.status.value == "OK":
+                st.markdown("\n".join(f"- {x}" for x in fp.data["summary"]))
+                if st.button("I confirm: permanently forget my data", type="primary"):
+                    key = S.setdefault("idem", {}).setdefault(fp.data["request_id"], uuid.uuid4().hex)
+                    fc = app.confirm_forget(actor, fp.data["request_id"], fp.data["confirmation_digest"], key)
+                    if fc.status.value == "OK":
+                        for k in ("sid", "rec", "alt", "prop", "forget", "ab_rec", "ab_prop"):
+                            S[k] = None
+                        n_del = sum(v for k, v in fc.data["counts"].items() if k not in ("guard_decision", "trace_step_fields"))
+                        S["forgot_msg"] = f"Done. Deleted your stored data ({n_del} rows); audit records were anonymised."
+                        st.rerun()
+                    _show(fc)
+if not S.get("sid"):
+    st.stop()
 sess = app.get_session(actor, sid).data
 _stepper(5 if S.get("prop") else 4 if S.get("alt") else 3 if S.get("rec") else 2)
 _header = st.empty()  # re-rendered after step 2 so a save made in this run shows immediately

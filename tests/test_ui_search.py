@@ -46,3 +46,12 @@ def test_ai_search_unclear_text_asks(at):
     assert not at.exception, at.exception
     assert any("Pick one value" in i.value for i in at.info)
     assert not any(b.label == "Propose request" for b in at.button)
+
+
+def test_forget_my_data_from_sidebar(at):
+    _btn(at, "Show what would be deleted").click().run()
+    assert any("read-only source dataset" in m.value for m in at.markdown)
+    _btn(at, "I confirm: permanently forget my data").click().run()
+    assert not at.exception, at.exception
+    assert any("Deleted your stored data" in s.value for s in at.success)
+    assert any("choose a shopper" in i.value for i in at.info)  # back to step 1, session gone

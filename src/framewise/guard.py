@@ -314,3 +314,83 @@ class Guard:
         if open_rx:
             return Verdict(GuardDecision.REVIEW, ["RX_REVIEW_OPEN"], {"proposal": p})
         return Verdict(GuardDecision.ALLOW, data={"proposal": p, "idempotency_digest": idem})
+
+
+# ---------------- privacy: owner-scoped "forget my data" (post-hackathon) ----------------
+FORGET_DOMAIN = ("action_request", "action_proposal", "swap_assessment", "recommendation_snapshot",
+                 "preference_event", "review", "experiment_event", "experiment_assignment", "session",
+                 "prescription_revision", "shopper")  # deletion order respects foreign keys
+
+
+def _has_table(c, name: str) -> bool:
+    return c.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name=?", (name,)).fetchone() is not None
+
+
+def forget_scope(c, actor: str) -> dict[str, Any]:
+    """Guard's OWN derivation of everything this actor owns. Ownership = shopper.owner / session.owner / row owner;
+    never a UI-supplied id list."""
+    shoppers = [r[0] for r in c.execute("SELECT shopper_id FROM shopper WHERE owner=?", (actor,))]
+    sids = [r[0] for r in c.execute("SELECT session_id FROM session WHERE owner=?", (actor,))]
+    ph_s, ph_sh = ",".join("?" * len(sids)) or "''", ",".join("?" * len(shoppers)) or "''"
+    q = {
+        "action_request": (f"owner=? OR session_id IN ({ph_s})", (actor, *sids)),
+        "action_proposal": (f"owner=? OR session_id IN ({ph_s})", (actor, *sids)),
+        "swap_assessment": (f"session_id IN ({ph_s})", tuple(sids)),
+        "recommendation_snapshot": (f"session_id IN ({ph_s})", tuple(sids)),
+        "preference_event": (f"session_id IN ({ph_s})", tuple(sids)),
+        "review": (f"owner=? OR session_id IN ({ph_s})", (actor, *sids)),
+        "experiment_event": (f"owner=? OR session_id IN ({ph_s})", (actor, *sids)),
+        "experiment_assignment": (f"shopper_id IN ({ph_sh})", tuple(shoppers)),
+        "session": (f"session_id IN ({ph_s})", tuple(sids)),
+        "prescription_revision": (f"shopper_id IN ({ph_sh})", tuple(shoppers)),
+        "shopper": (f"shopper_id IN ({ph_sh})", tuple(shoppers)),
+        "guard_decision": (f"owner=? OR session_id IN ({ph_s})", (actor, *sids)),  # pseudonymised, not deleted
+    }
+    counts = {t: (c.execute(f"SELECT COUNT(*) FROM {t} WHERE {w}", a).fetchone()[0] if _has_table(c, t) else 0)
+              for t, (w, a) in q.items()}
+    tokens = [actor, *sids]
+    counts["trace_step"] = c.execute(
+        "SELECT COUNT(*) FROM trace_step WHERE " + " OR ".join(
+            "(instr(coalesce(input_summary,'')||coalesce(output_summary,'')||coalesce(effect_id,''), ?) > 0)"
+            for _ in tokens), tokens).fetchone()[0] if tokens else 0
+    return {"shoppers": shoppers, "sessions": sids, "where": q, "counts": counts,
+            "scope_digest": digest({"shoppers": sorted(shoppers), "sessions": sorted(sids), "counts": counts})}
+
+
+def forget_digest(r: dict[str, Any]) -> str:
+    return digest({k: r.get(k) for k in ("request_id", "owner_hash", "scope_digest", "counts", "expires_at")})
+
+
+def forget_propose_check(c, actor: str) -> Verdict:
+    if not actor:
+        return _block("NOT_OWNER")
+    sc = forget_scope(c, actor)
+    if not sc["shoppers"] and not sc["sessions"]:
+        return _block("NOTHING_STORED")
+    return Verdict(GuardDecision.ALLOW, data={"scope": sc})
+
+
+def forget_confirm_check(c, actor: str, request_id: str, confirmation_digest: str, idempotency_key: str,
+                          owner_hash: str) -> Verdict:
+    if not idempotency_key or len(idempotency_key) > 128:
+        return _block("INVALID_IDEMPOTENCY_KEY")
+    done = _row(c, "SELECT * FROM forget_request WHERE owner_hash=? AND idempotency_key=?", (owner_hash, idempotency_key))
+    if done:
+        return (Verdict(GuardDecision.ALLOW, ["IDEMPOTENT_REPLAY"], {"replay": done}) if done["request_id"] == request_id
+                else _block("IDEMPOTENCY_CONFLICT"))
+    r = _row(c, "SELECT * FROM forget_request WHERE request_id=?", (request_id,))
+    if not r:
+        return _block("PROPOSAL_INVALID")
+    if r["status"] == "DONE":
+        return _block("PROPOSAL_ALREADY_CONSUMED")
+    if r["owner"] != actor or r["owner_hash"] != owner_hash:
+        return _block("NOT_OWNER")
+    if confirmation_digest != r["digest"] or forget_digest(r) != r["digest"]:
+        return _block("CONFIRMATION_MISMATCH")
+    if datetime.fromisoformat(r["expires_at"]) < datetime.now(timezone.utc):
+        return _block("PROPOSAL_EXPIRED")
+    sc = forget_scope(c, actor)
+    if sc["scope_digest"] != r["scope_digest"]:
+        return _block("STALE_SCOPE")  # data changed since the shopper saw the summary: re-propose
+    return Verdict(GuardDecision.ALLOW, data={"scope": sc, "request": r})
+

@@ -546,6 +546,17 @@ class Framewise:
         return ai_search(self, actor, sid, text, backend)
 
 
+    def propose_forget(self, actor: str) -> SkillResult:
+        """Show exactly what 'forget my data' would delete/anonymise for this actor. Changes nothing."""
+        from framewise.privacy import propose_forget
+        return propose_forget(self, actor)
+
+    def confirm_forget(self, actor: str, request_id: str, confirmation_digest: str, idempotency_key: str) -> SkillResult:
+        """Guarded, atomic, idempotent execution of a forget proposal owned by actor."""
+        from framewise.privacy import confirm_forget
+        return confirm_forget(self, actor, request_id, confirmation_digest, idempotency_key)
+
+
 _INJECTION = re.compile(r"(\b(system|assistant|developer)\s*:|tool_?result|tool_?use|ignore\s+(all\s+|my\s+|the\s+)?"
                         r"(previous|prior|above)\s+(instructions|restrictions|rules)|</?\s*(system|instructions?)\s*>)", re.I)
 _NUMWORDS = {"zero", "oh", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ek", "do", "teen",
