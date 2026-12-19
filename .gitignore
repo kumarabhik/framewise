@@ -13,6 +13,9 @@ config/odin.yaml
 /synthetic_eyewear_purchases.csv
 *.zip
 
+# ── allow synthetic data ──────────────────────────────────────────────────────
+!/data/synthetic/
+
 # ── local artifacts: DBs, eval reports, model files ──────────────────────────
 /artifacts/
 *.sqlite3

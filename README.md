@@ -94,3 +94,20 @@ A required column that is missing or renamed → exit code **2** and the missing
 
 ### Submission checklist (owner)
 - [x] H1 fixed and hygiene scan re-run (14:50 IST) · [ ] final held-out test run once (Agent A) · [ ] Loom recorded per `docs/agent_b/LOOM_SCRIPT.md`, plays when logged out · [ ] GitLab push authorised (code only, no data/secrets) · [ ] submitted before 16:30 IST, receipt kept
+
+## Optional-feature flags (`src/framewise/flags.py`)
+
+All of these default to enabled. Set one to `0`, `false`, `no` or `off` to disable it.
+
+| Flag | When disabled or failing |
+|---|---|
+| `ENABLE_NDCG` | Eval metrics are Hit@10 only (`ndcg_status`). |
+| `ENABLE_WEIGHTED_EVALUATION` | The dashboard combined score uses 100% Hit@10. |
+| `ENABLE_PERSONALIZATION` | A/B arm B serves global popularity, and an `ab_recommend_fallback` step is written to the trace. |
+| `ENABLE_AB_TESTING` | The A/B demo toggle is hidden. |
+| `ENABLE_BEDROCK` | Kill switch only: forces the provider off and never turns it on. The deterministic parser is used. |
+| `ENABLE_REGRET_SWAP` | `find_alternatives` returns NO_MATCH `FEATURE_DISABLED`, the original is kept, and the result is traced. |
+
+The guard, the independent verifiers, owner authorisation and the size-band filter are **not** flags and are always on.
+
+The dashboard's weighted selection score is w·Hit@10 + (1−w)·NDCG@10. It defaults to 70/30, uses cached validation metrics only and is experimental: it never replaces the champion.

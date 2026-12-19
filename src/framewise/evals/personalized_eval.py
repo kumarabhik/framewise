@@ -25,9 +25,17 @@ from framewise.verify.rank import CatalogSnapshot, verify_top10
 def _metrics(ranks: list) -> dict[str, float]:
     n = len(ranks)
     r = [x for x in ranks if x is not None]
-    return {"hit_at_5": round(sum(1 for x in r if x <= 5) / n, 4), "hit_at_10": round(sum(1 for x in r if x <= 10) / n, 4),
-            "mrr_at_10": round(sum(1 / x for x in r if x <= 10) / n, 4),
-            "ndcg_at_10": round(sum(1 / math.log2(x + 1) for x in r if x <= 10) / n, 4)}
+    out = {"hit_at_5": round(sum(1 for x in r if x <= 5) / n, 4), "hit_at_10": round(sum(1 for x in r if x <= 10) / n, 4),
+           "mrr_at_10": round(sum(1 / x for x in r if x <= 10) / n, 4)}
+    from framewise.flags import enabled
+    if enabled("ENABLE_NDCG"):  # optional; on failure fall back to Hit@10-only metrics
+        try:
+            out["ndcg_at_10"] = round(sum(1 / math.log2(x + 1) for x in r if x <= 10) / n, 4)
+        except Exception as exc:  # noqa: BLE001
+            out["ndcg_status"] = f"FAILED_FALLBACK_HIT10_ONLY: {type(exc).__name__}"
+    else:
+        out["ndcg_status"] = "DISABLED"
+    return out
 
 
 def compare(ds, cfg, split: str = "validation", out_dir: str = "artifacts/eval") -> dict[str, Any]:

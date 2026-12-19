@@ -478,3 +478,36 @@ Owner's 10-task list: tasks 1–7 and 10 were already done with evidence (§9.9�
 - Provider-off validation evals are unchanged: fixture 0.177 and ODIN 0.0763, 24/24, 0 blockers (`*feedback-armB-*`).
 - UI AppTest (SYN00005, arm B): liking FW0252 moved it from #10 to #4. `ui_smoke.py` and `demo_5min.py` both exit 0.
 - Agent B's budget fix (§9.17) is re-verified by these same runs.
+
+### 9.19 Feature flags, NDCG@10, weighted selection (16:01 IST, owner request, after freeze)
+
+**D39.** The owner asked for three targeted improvements.
+
+**What changed:**
+- NDCG@10 was already computed in `personalized_eval._metrics` and shown on the dashboard. It is now behind `ENABLE_NDCG`, with a Hit@10-only fallback (`ndcg_status`).
+- New `flags.py` with 6 optional flags and `combined_scores()`: an experimental w·Hit + (1−w)·NDCG score, default 70/30, computed from the **cached** `personalized_vs_global_*_validation.json`. No retraining and no re-evaluation. It falls back to 100% Hit@10 when weighting or NDCG is disabled or missing.
+- Dashboard: a slider per dataset, with the NDCG weight = 100 − Hit weight, plus a ranking table. The champion is not replaced.
+- `ENABLE_PERSONALIZATION`: when off, or when arm B raises, the shopper is served global popularity. A FALLBACK trace step `ab_recommend_fallback` is written, and the verifier still runs.
+- `ENABLE_REGRET_SWAP`: when off, the result is a traced NO_MATCH `FEATURE_DISABLED` and no assessment is written.
+- `ENABLE_BEDROCK`: a kill switch only.
+- `ENABLE_AB_TESTING`: hides the toggle.
+- The guard, verifiers, authorisation and size band are deliberately not flags.
+
+**Not done:** the held-out test was not re-run and no models were retrained.
+
+**Current cached values (validation; weights cannot change the ranking order much here):**
+
+| Dataset | Model | Hit@10 | NDCG@10 |
+|---|---|---|---|
+| fixture | global | 0.177 | 0.0981 |
+| fixture | personalized | 0.177 | 0.0979 |
+| ODIN | global | 0.0763 | 0.0346 |
+| ODIN | personalized | 0.0744 | 0.0341 |
+
+Global ranks first under every weight.
+
+**Verified:**
+- `tests/test_flags.py` has 11 tests covering the NDCG fallback, weight sums, the fallback modes, the Bedrock kill switch, swap disabled, and personalization disabled or failing → champion with 2 FALLBACK trace rows.
+- pytest **190 passed**.
+- Evals unchanged: fixture 0.177 and ODIN 0.0763, 24/24, 0 blockers (`*flags-*`).
+- `ui_smoke.py` passes. The dashboard AppTest passes with the slider moved to 30/70 and no exceptions. `demo_5min.py` exits 0.

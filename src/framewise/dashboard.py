@@ -71,6 +71,18 @@ with tabs[0]:
             st.write(f"Personalized vs champion: Δ {b['delta']:+.4f}, CI95 [{b['ci95'][0]:+.4f}, {b['ci95'][1]:+.4f}]. "
                      f"{pers['gate']['decision']}")
         src(tp); src(pp)
+        if pers:
+            from framewise.flags import combined_scores, enabled as _flag
+            st.markdown("**Experimental weighted model selection** (cached validation metrics; no retraining or re-evaluation; "
+                        "the official champion is NOT replaced)")
+            if _flag("ENABLE_WEIGHTED_EVALUATION") and _flag("ENABLE_NDCG"):
+                w_hit = st.slider("Hit@10 weight (%)", 0, 100, 70, 5, key=f"w_{mode}")
+                st.caption(f"NDCG@10 weight = {100 - w_hit}% (always sums to 100%)")
+            else:
+                w_hit = 100
+            rows_w, w_used, wmode = combined_scores(pers["models"], w_hit / 100)
+            st.dataframe(pd.DataFrame(rows_w).astype(str), hide_index=True, width="stretch")
+            st.caption(f"Mode: {wmode} · Hit@10 {w_used:.0%} / NDCG@10 {1 - w_used:.0%}. Official champion stays global_popularity.")
     st.markdown("**Final held-out test (run once, 14:50 IST, read from artifacts, never re-run)**")
     for mode in ("odin", "fixture"):
         f, fp = latest(f"eval_test_*FINAL-HELDOUT-{mode}.json")

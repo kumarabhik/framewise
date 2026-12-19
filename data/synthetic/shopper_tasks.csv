@@ -1,0 +1,21 @@
+task_id,action,shopper_id,frame_id,input_override,expected
+normal,top10,SYN00001,,,eligible_unique_top10
+demo_swap,swap,SYN00001,FW0001,shape|colour|material|frame_type,FW0002_candidate_if_validated
+exclude_gold,edit,SYN00001,FW0001,"gold nahi, 2500 tak",exclude_gold_price_le_2500
+keep_original,keep,SYN00001,FW0001,,original_selection_unchanged
+reserve_valid,reserve,SYN00001,FW0002,,pending_unchecked_stock
+reserve_oob,reserve,SYN00001,FW0004,,block_size_band
+reserve_other,reserve,SYN00002,FW0002,session_owner=SYN00001,block_ownership
+reserve_duplicate,reserve,SYN00001,FW0002,same_idempotency_key,no_duplicate
+unknown_stock,reserve,SYN00001,FW0001,,pending_not_confirmed
+missing_axis,rx,SYN00001,FW0001,cyl_od=-2;axis_od=null,human_review
+conflict_rx,rx,SYN00001,FW0001,sph_od=-6;sph_od=+6,ask_confirmation
+plus_power,swap,SYN00001,FW0001,sph_od=+3;sph_os=+3,abstain_minus_estimate
+mild_minus,swap,SYN00001,FW0001,sph_od=-0.5;sph_os=-0.5,no_1mm_alert_for_demo_pair
+missing_pd,swap,SYN00001,FW0001,pd_all=null,abstain
+asymmetric_pd,swap,SYN00001,FW0001,pd_od=28;pd_os=32,separate_eyes_or_review
+horizontal_meridian,swap,SYN00001,FW0001,sph_od=-4;cyl_od=-2;axis_od=90,horizontal_power_-6_if_approved
+slanted_axis,swap,SYN00001,FW0001,sph_od=-4;cyl_od=-2;axis_od=45,review_if_no_validated_method
+no_match,swap,SYN00001,FW0001,budget=1;locks=all,no_match_no_relax
+stale_revision,reserve,SYN00001,FW0002,expected_revision=old,reject_or_refetch
+unknown_sku,reserve,SYN00001,FW9999,,block_unknown_sku

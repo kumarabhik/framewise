@@ -78,6 +78,8 @@ def provider_config(raw: dict[str, Any], env: dict[str, str] | None = None) -> P
     section = dict(raw.get("provider") or {})
     if env.get("FRAMEWISE_BEDROCK_ENABLED", "").strip().lower() in TRUTHY:
         section["enabled"] = True
+    if env.get("ENABLE_BEDROCK", "1").strip().lower() in {"0", "false", "no", "off"}:
+        section["enabled"] = False  # central kill switch (flags.py); can only disable
     region = env.get("AWS_REGION") or env.get("AWS_DEFAULT_REGION")
     if region:
         section["region"] = region

@@ -1,0 +1,20 @@
+{
+  "seed": 20261219,
+  "catalogue_rows": 757,
+  "shoppers": 7000,
+  "purchase_rows": 10471,
+  "repeat_buyers": 2286,
+  "first_purchase_only_shoppers": 4714,
+  "strong_minus_shoppers_screen_sph_le_minus4": 1189,
+  "in_band_purchases": 10215,
+  "out_of_band_purchases": 256,
+  "split_counts": {
+    "train": 7329,
+    "validation": 1571,
+    "test": 1571
+  },
+  "purchase_rows_supported_spherical_minus": 1334,
+  "screened_purchase_rows_estimated_extra_edge_ge_3mm": 402,
+  "screened_rows_with_exact_style_locks_and_at_least_1mm_estimated_improvement": 43,
+  "notes": "Synthetic fixture counts, not real prevalence or clinically validated thresholds. Horizontal approximation, restricted sphere only; see README."
+}

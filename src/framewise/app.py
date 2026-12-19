@@ -286,6 +286,13 @@ class Framewise:
             s = self._state(actor, sid)
             if not s:
                 return self._done(tr, Status.BLOCK, reasons=["NOT_OWNER"])
+            from framewise.flags import enabled
+            if not enabled("ENABLE_REGRET_SWAP"):
+                root.status = "NO_MATCH"
+                root.out = {"fallback": "FEATURE_DISABLED:ENABLE_REGRET_SWAP", "keep_original": original_id}
+                return self._done(tr, Status.NO_MATCH, data={"mode": "none", "alternatives": [], "original_id": original_id,
+                                                             "keep_original": original_id, "checker": {"passed": True, "failures": []}},
+                                  reasons=["FEATURE_DISABLED"])
             try:
                 tap = Restrictions(locks=locks)
             except ValueError:

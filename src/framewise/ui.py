@@ -211,7 +211,8 @@ with st.expander("💬 Or describe what you want in words: we suggest, you confi
               "Preferred width saved")
 
 with st.sidebar:
-    S["ab"] = st.toggle("A/B demo mode (DEMO data, off by default)", value=S.get("ab", False))
+    from framewise.flags import enabled as _flag
+    S["ab"] = _flag("ENABLE_AB_TESTING") and st.toggle("A/B demo mode (DEMO data, off by default)", value=S.get("ab", False))
 if S.get("ab"):
     from framewise.experiment import Experiment
     exp = S.setdefault("exp", Experiment(app))
@@ -228,6 +229,9 @@ if S.get("ab"):
                 st.markdown(f"You were randomly assigned to **arm {arm_txt[ar['variant']]}**. "
                             f"Independent checker: {'passed ✅' if ar['verifier']['passed'] else 'failed ❌'}. "
                             "Both arms use the same size, budget and exclusion filters and the same safety checks.")
+                if ar.get("fallback"):
+                    st.info(f"Personalisation unavailable ({ar['fallback']}), so you are seeing global popularity. "
+                            "This fallback is recorded in the audit trail.")
                 cat_ = ds.catalog.set_index("frame_id")
                 fb = ar.get("feedback") or {}
                 rows = [{"rank": i + 1, "frame": f, **{k: cat_.loc[f, k] for k in ("shape", "colour", "material", "frame_type")},

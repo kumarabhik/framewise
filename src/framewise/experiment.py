@@ -68,13 +68,42 @@ class Experiment:
         v = self.assign(s["shopper_id"])
         r = Restrictions(locks=s["locks"], exclusions={k: list(x) for k, x in s["exclusions"].items()},
                          budget_max=s["budget"])
-        if v == "A":
+        from framewise.flags import enabled
+        evs, fallback = [], None
+        if v == "B" and not enabled("ENABLE_PERSONALIZATION"):
+            fallback = "FEATURE_DISABLED:ENABLE_PERSONALIZATION"
+        if v == "B" and fallback is None:
+            try:
+                res, ids, why, soft, evs = self._arm_b(actor, s, r)
+            except Exception as exc:  # optional feature failed -> champion, recorded in the audit trace
+                fallback = f"PERSONALIZATION_FAILED:{type(exc).__name__}"
+        if v == "A" or fallback:
             res = self.app.models["global_popularity"].rank(s["band"], "x", r)
-        else:
-            res = self._challenger().rank_for(s["shopper_id"], s["band"], r,
+            soft, ids, why = None, list(res.frame_ids), {}
+        if fallback:
+            tr = self.app._tracer()
+            with tr.step("ab_recommend_fallback", variant=v, fallback=fallback) as st_:
+                st_.status = "FALLBACK"
+                st_.out = {"served_model": "global_popularity", "reason": fallback}
+            tr.flush()
+        chk = verify_top10(ids, s["band"], r, self.app.snap)
+        if not chk.passed:
+            return {"status": "BLOCK", "reasons": ["VERIFIER_FAILED"] + chk.failures, "variant": v}
+        for f in ids:
+            self.log(actor, sid, "impression", f)
+        return {"status": "OK", "variant": v, "model": MODEL[v], "frame_ids": ids,
+                "underfill_reason": res.underfill_reason, "verifier": chk.model_dump(), "data_label": self.label,
+                "budget_max_applied": r.budget_max, "soft_spending_range": soft,
+                "feedback": why, "engagement_events": len(evs), "fallback": fallback,
+                "served_model": "global_popularity" if (v == "A" or fallback) else MODEL[v]}
+
+    def _arm_b(self, actor, s, r):
+        """Arm B: personalised pool -> own-engagement rerank -> soft price order. May raise; caller falls back."""
+        from datetime import datetime
+        res = self._challenger().rank_for(s["shopper_id"], s["band"], r,
                                               preferred_width_mm=s.get("preferred_width_mm"))
         soft, ids, why = None, list(res.frame_ids), {}
-        if v == "B":  # in-session engagement feedback (own clicks/likes/shortlists) over a 50-frame ELIGIBLE pool
+        if True:  # in-session engagement feedback (own clicks/likes/shortlists) over a 50-frame ELIGIBLE pool
             from framewise.feedback import affinity, rerank
             pool = self._challenger().rank_for(s["shopper_id"], s["band"], r, top_k=50,
                                                preferred_width_mm=s.get("preferred_width_mm")).frame_ids
@@ -89,22 +118,14 @@ class Experiment:
             aff = affinity(evs, attrs_of)
             if aff:
                 ids, why = rerank(list(pool), attrs_of, aff, k=len(res.frame_ids) or 10)
-        if v == "B":  # ONLY the personalised arm uses the inferred spending range: a stable reorder, never a filter
+        if True:  # ONLY the personalised arm uses the inferred spending range: a stable reorder, never a filter
             from framewise.budget import past_prices, soft_price_order, suggested_range
             soft = suggested_range(past_prices(self.app.ds.purchases, self.app.ds.catalog, s["shopper_id"],
                                                datetime.fromisoformat(s["created_at"])))
             if soft:
                 price_of = self.app.ds.catalog.set_index("frame_id")["price_inr"].to_dict()
                 ids = soft_price_order(ids, price_of, soft)
-        chk = verify_top10(ids, s["band"], r, self.app.snap)
-        if not chk.passed:
-            return {"status": "BLOCK", "reasons": ["VERIFIER_FAILED"] + chk.failures, "variant": v}
-        for f in ids:
-            self.log(actor, sid, "impression", f)
-        return {"status": "OK", "variant": v, "model": MODEL[v], "frame_ids": ids,
-                "underfill_reason": res.underfill_reason, "verifier": chk.model_dump(), "data_label": self.label,
-                "budget_max_applied": r.budget_max, "soft_spending_range": soft,
-                "feedback": why, "engagement_events": len(evs) if v == "B" else 0}
+        return res, ids, why, soft, evs
 
     def log(self, actor: str, sid: str, event: str, frame_id: str = "") -> bool:
         if event not in EVENTS:
