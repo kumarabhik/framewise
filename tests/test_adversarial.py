@@ -31,21 +31,35 @@ def _app(ds, cfg, path):
     return Framewise(ds, cfg, str(path))
 
 
-def _proposal(app, ds):
+@pytest.fixture(params=["snapshot", "swap"])
+def route(request):
+    """Every guard attack runs twice: on a proposal from the top-10 snapshot (no optional feature involved) and
+    on one from a verified swap. The guard must not depend on the optional Regret Swap (QA F3), so the snapshot
+    route runs with the swap feature switched OFF."""
+    if request.param == "snapshot":
+        request.getfixturevalue("monkeypatch").setenv("ENABLE_REGRET_SWAP", "0")
+    return request.param
+
+
+def _proposal(app, ds, route="snapshot"):
     d = app.create_session(U, U).data
     sid = d["session_id"]
-    cat = ds.catalog.set_index("frame_id")
-    locks = {k: cat.loc["FW0001", k] for k in LOCK_KEYS}
-    alt = app.find_alternatives(U, sid, "FW0001", locks, selection_source="catalogue")
-    p = app.propose_try_on(U, sid, "FW0002", snapshot_id=None, assessment_id=alt.data["assessment_id"])
+    if route == "snapshot":
+        rec = app.recommend_frames(U, sid)
+        p = app.propose_try_on(U, sid, rec.data["frame_ids"][0], snapshot_id=rec.data["snapshot_id"])
+    else:
+        cat = ds.catalog.set_index("frame_id")
+        locks = {k: cat.loc["FW0001", k] for k in LOCK_KEYS}
+        alt = app.find_alternatives(U, sid, "FW0001", locks, selection_source="catalogue")
+        p = app.propose_try_on(U, sid, "FW0002", snapshot_id=None, assessment_id=alt.data["assessment_id"])
     assert p.status.value == "OK"
     return sid, p.data
 
 
 # ---- attack 2: one proposal, two keys, sequential and truly concurrent (two connections) ----
-def test_proposal_consumed_once_sequential(ds, cfg, tmp_path):
+def test_proposal_consumed_once_sequential(ds, cfg, tmp_path, route):
     a = _app(ds, cfg, tmp_path / "s.sqlite3")
-    sid, p = _proposal(a, ds)
+    sid, p = _proposal(a, ds, route)
     r1 = a.confirm_try_on(U, sid, p["proposal_id"], p["confirmation_digest"], "tab-A", p["revision"])
     r2 = a.confirm_try_on(U, sid, p["proposal_id"], p["confirmation_digest"], "tab-B", p["revision"])
     assert r1.status.value == "OK" and r2.status.value == "BLOCK" and "PROPOSAL_ALREADY_CONSUMED" in r2.reasons
@@ -53,10 +67,10 @@ def test_proposal_consumed_once_sequential(ds, cfg, tmp_path):
     a.close()
 
 
-def test_proposal_consumed_once_concurrent_connections(ds, cfg, tmp_path):
+def test_proposal_consumed_once_concurrent_connections(ds, cfg, tmp_path, route):
     db = tmp_path / "c.sqlite3"
     a1 = _app(ds, cfg, db)
-    sid, p = _proposal(a1, ds)
+    sid, p = _proposal(a1, ds, route)
     a2 = _app(ds, cfg, db)  # second process-like connection to the same file
     barrier, results = threading.Barrier(2), {}
 
@@ -77,9 +91,9 @@ def test_proposal_consumed_once_concurrent_connections(ds, cfg, tmp_path):
 
 
 # ---- attack 1: stale proposal after a preference change ----
-def test_stale_proposal_after_preference_change(ds, cfg, tmp_path):
+def test_stale_proposal_after_preference_change(ds, cfg, tmp_path, route):
     a = _app(ds, cfg, tmp_path / "st.sqlite3")
-    sid, p = _proposal(a, ds)
+    sid, p = _proposal(a, ds, route)
     rev = a.get_session(U, sid).data["revision"]
     assert a.update_preferences(U, sid, {"kind": "budget", "value": 1500}, rev, True).status.value == "OK"
     r = a.confirm_try_on(U, sid, p["proposal_id"], p["confirmation_digest"], "k1", p["revision"])
@@ -88,9 +102,9 @@ def test_stale_proposal_after_preference_change(ds, cfg, tmp_path):
 
 
 # ---- attack 4: unauthorized replay discloses nothing ----
-def test_cross_owner_replay_and_reads_disclose_nothing(ds, cfg, tmp_path):
+def test_cross_owner_replay_and_reads_disclose_nothing(ds, cfg, tmp_path, route):
     a = _app(ds, cfg, tmp_path / "x.sqlite3")
-    sid, p = _proposal(a, ds)
+    sid, p = _proposal(a, ds, route)
     a.confirm_try_on(U, sid, p["proposal_id"], p["confirmation_digest"], "k1", p["revision"])
     r = a.confirm_try_on(OTHER, sid, p["proposal_id"], p["confirmation_digest"], "k1", p["revision"])
     assert r.status.value == "BLOCK" and "action_id" not in r.data and "replay" not in r.data
@@ -102,9 +116,9 @@ def test_cross_owner_replay_and_reads_disclose_nothing(ds, cfg, tmp_path):
 
 
 # ---- attack 5: review approval never becomes an action; old proposal goes stale ----
-def test_stale_review_approval_requires_new_proposal(ds, cfg, tmp_path):
+def test_stale_review_approval_requires_new_proposal(ds, cfg, tmp_path, route):
     a = _app(ds, cfg, tmp_path / "rv.sqlite3")
-    sid, p = _proposal(a, ds)
+    sid, p = _proposal(a, ds, route)
     rev = a.get_session(U, sid).data["revision"]
     assert a.update_rx(U, sid, [("cyl_od", -2), ("axis_od", None)], rev, True).status.value == "REVIEW"
     blocked = a.confirm_try_on(U, sid, p["proposal_id"], p["confirmation_digest"], "k1", p["revision"])
