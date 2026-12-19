@@ -1,9 +1,12 @@
 """A/B DEMO mode (off by default; never the official path).
 
-A = global popularity (champion). B = personalized_v0 (shopper's own pre-cutoff purchase history; see D32).
+A = global popularity (champion). B = personalized_v0 (live serving: popularity + the shopper's own observed purchases, all of which are in the past;
+offline evaluation uses history_before(split) only; see D32).
 * Stable assignment: sha256(experiment_id + shopper_id) -> A/B 50:50; persisted (first assignment wins).
 * Both arms use the same hard eligibility, the same independent rank verifier and the same guarded actions.
-* Events are deduplicated per (experiment, session, event, frame) and owner-scoped.
+* Events are deduplicated per (experiment, session, event, frame) and owner-scoped. Each event records the model that
+  actually SERVED the list (champion on fallback). Feedback (click/like/dislike/shortlist) is accepted only for frames
+  shown to this session; like and dislike on the same frame are mutually exclusive (latest wins).
 * Data produced here is DEMO / SYNTHETIC: it is not evidence of preference, conversion or uplift.
 """
 from __future__ import annotations
@@ -27,6 +30,7 @@ CREATE TABLE IF NOT EXISTS experiment_event (
   UNIQUE (experiment_id, session_id, event, frame_id));
 """
 MODEL = {"A": "global_popularity", "B": "personalized_v0"}
+FEEDBACK_EVENTS = {"click", "like", "dislike", "shortlist"}
 
 
 def bucket(shopper_id: str, experiment_id: str = EXPERIMENT_ID) -> str:
@@ -90,9 +94,9 @@ class Experiment:
         chk = verify_top10(ids, s["band"], r, self.app.snap)
         if not chk.passed:
             return {"status": "BLOCK", "reasons": ["VERIFIER_FAILED"] + chk.failures, "variant": v}
-        for f in ids:
-            self.log(actor, sid, "impression", f)
         served = "global_popularity" if (v == "A" or fallback) else MODEL[v]
+        for f in ids:
+            self.log(actor, sid, "impression", f, served_model=served)
         s["session_id"] = sid
         try:
             reasons = self._explain(s, r, ids, v if not fallback else "A", why, soft)
@@ -177,7 +181,7 @@ class Experiment:
                 "reasons": dumps(reasons), "verifier": dumps(chk.model_dump()), "created_at": now()})
         return snap_id
 
-    def log(self, actor: str, sid: str, event: str, frame_id: str = "") -> bool:
+    def log(self, actor: str, sid: str, event: str, frame_id: str = "", served_model: Optional[str] = None) -> bool:
         if event not in EVENTS:
             raise ValueError(f"unknown event {event}")
         s = self.app._state(actor, sid)
@@ -185,8 +189,21 @@ class Experiment:
             return False  # cross-owner: nothing recorded
         v = self.assign(s["shopper_id"])
         with self.app.repo.tx() as c:
+            if event in FEEDBACK_EVENTS and not c.execute(
+                    "SELECT 1 FROM experiment_event WHERE experiment_id=? AND session_id=? AND event='impression' "
+                    "AND frame_id=?", (self.eid, sid, frame_id)).fetchone():
+                return False  # feedback only for frames this session was actually shown (QA F6)
+            if served_model is None:  # attribute to the model that served this frame's latest impression (QA F2)
+                row = c.execute("SELECT model_version FROM experiment_event WHERE experiment_id=? AND session_id=? "
+                                "AND event='impression' AND frame_id=? ORDER BY rowid DESC LIMIT 1",
+                                (self.eid, sid, frame_id)).fetchone()
+                served_model = row[0] if row else MODEL[v]
+            if event in ("like", "dislike"):  # mutually exclusive opinions: latest wins
+                c.execute("DELETE FROM experiment_event WHERE experiment_id=? AND session_id=? AND frame_id=? AND event=?",
+                          (self.eid, sid, frame_id, "dislike" if event == "like" else "like"))
             cur = c.execute("INSERT OR IGNORE INTO experiment_event VALUES (?,?,?,?,?,?,?,?)",
-                            (self.eid, actor, sid, v, event, frame_id, MODEL[v], datetime.now(timezone.utc).isoformat()))
+                            (self.eid, actor, sid, v, event, frame_id, served_model,
+                             datetime.now(timezone.utc).isoformat()))
         return cur.rowcount == 1
 
     def summary(self) -> dict[str, Any]:

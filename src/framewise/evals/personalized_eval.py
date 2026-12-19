@@ -24,6 +24,8 @@ from framewise.verify.rank import CatalogSnapshot, verify_top10
 
 def _metrics(ranks: list) -> dict[str, float]:
     n = len(ranks)
+    if n == 0:  # empty cohort (e.g. no warm shoppers on a new dataset): report it, never divide by zero (QA F7)
+        return {"n": 0, "hit_at_5": None, "hit_at_10": None, "mrr_status": "EMPTY_COHORT", "ndcg_status": "EMPTY_COHORT"}
     r = [x for x in ranks if x is not None]
     out = {"hit_at_5": round(sum(1 for x in r if x <= 5) / n, 4), "hit_at_10": round(sum(1 for x in r if x <= 10) / n, 4),
            }

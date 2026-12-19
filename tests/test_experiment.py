@@ -47,9 +47,10 @@ def test_both_arms_verified_and_constrained(app):
 def test_events_deduplicated_and_owner_scoped(app):
     e = Experiment(app)
     sid = app.create_session("SYN00001", "SYN00001").data["session_id"]
-    assert e.log("SYN00001", sid, "click", "FW0001") is True
-    assert e.log("SYN00001", sid, "click", "FW0001") is False  # duplicate ignored
-    assert e.log("SYN00002", sid, "click", "FW0001") is False  # other owner: nothing recorded
+    shown = e.recommend("SYN00001", sid)["frame_ids"][0]  # feedback is accepted only for frames actually shown
+    assert e.log("SYN00001", sid, "click", shown) is True
+    assert e.log("SYN00001", sid, "click", shown) is False  # duplicate ignored
+    assert e.log("SYN00002", sid, "click", shown) is False  # other owner: nothing recorded
     assert e.recommend("SYN00002", sid)["status"] == "BLOCK"
     with pytest.raises(ValueError):
         e.log("SYN00001", sid, "purchase", "FW0001")  # a sandbox request is not a sale; no such event
