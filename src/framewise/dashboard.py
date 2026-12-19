@@ -34,7 +34,7 @@ st.set_page_config(page_title="Framewise engineering", layout="wide")
 st.title("Framewise: engineering evidence (read-only)")
 st.caption("All numbers come from saved artifacts on SYNTHETIC data. Not official scores, not customer behaviour.")
 tabs = st.tabs(["Recommendation intelligence", "Regret Swap analytics", "Safety & evaluation",
-                "Performance & cost", "A/B experiment lab"])
+                "Performance & cost", "A/B experiment lab", "Failures & redacted export"])
 
 # ---------------------------------------------------------------- recommendation intelligence
 with tabs[0]:
@@ -179,3 +179,43 @@ with tabs[4]:
 - Analysis: two-proportion difference with 95% CI, relative uplift (undefined if control = 0), SRM chi-square check;
   fixed sample size from a power calculation before launch; no peeking-based stopping; no auto-promotion.
 - Offline evidence so far (not an A/B result): personalized_v0 shows no Hit@10 gain on validation (Recommendation tab).""")
+
+
+# ---------------------------------------------------------------- failures + redacted export (read-only)
+with tabs[5]:
+    from framewise.evals.perturb import redact_export
+    st.markdown("Failed eval cases, journeys and perturbation tasks from the latest saved artifacts. The export is "
+                "**redacted** (shopper IDs → pseudonyms, internal row IDs → kind only, contact details removed, numbers "
+                "in prescription-like inputs masked, sensitive trace keys dropped). Failures are for human review; "
+                "nothing is auto-fixed from them.")
+    ev, evp = latest("latest.json")
+    pt_files = sorted(glob.glob("artifacts/perturb/perturb_*Z.json"))
+    pt = json.loads(Path(pt_files[-1]).read_text(encoding="utf-8")) if pt_files else None
+    rows = []
+    if ev:
+        rows += [{"source": "eval case", "id": c["case_id"], "severity": c["severity"], "detail": c["detail"]}
+                 for c in ev["regression"].get("cases", []) if c["status"] == "FAIL"]
+        rows += [{"source": "journey", "id": j["id"], "severity": j["severity"], "detail": str(j.get("failures", ""))}
+                 for j in ev.get("journeys", {}).get("journeys", []) if j.get("passed") is False]
+    if pt:
+        rows += [{"source": "perturbation", "id": r["id"], "severity": r["severity"], "family": r["family"],
+                  "input": r["input"], "detail": r.get("detail", "")} for r in pt["results"] if r["status"] == "FAIL"]
+    c = st.columns(3)
+    c[0].metric("eval cases + journeys", "NOT RUN" if not ev else
+                f"{ev['regression']['passed'] + ev.get('journeys', {}).get('passed', 0)}/"
+                f"{ev['regression']['total'] + ev.get('journeys', {}).get('total', 0)} pass")
+    c[1].metric("perturbation tasks", "NOT RUN" if not pt else f"{pt['passed']}/{pt['total']} pass")
+    c[2].metric("failures listed", len(rows))
+    if pt:
+        st.dataframe(pd.DataFrame([{"family": f, "pass": v["pass"], "n": v["n"]} for f, v in pt["by_family"].items()]),
+                     hide_index=True, width="stretch")
+    red = [redact_export(r) for r in rows]
+    if red:
+        st.dataframe(pd.DataFrame(red).astype(str), hide_index=True, width="stretch")
+    else:
+        st.success("No failures in the latest saved artifacts.")
+    st.download_button("Download redacted failures (JSON)", json.dumps(
+        {"eval_source": evp, "perturb_source": pt_files[-1] if pt_files else None, "failures": red}, indent=2,
+        default=str, ensure_ascii=False), file_name="framewise_failures_redacted.json", mime="application/json")
+    src(evp)
+    src(pt_files[-1] if pt_files else None)

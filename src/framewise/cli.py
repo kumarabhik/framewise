@@ -234,7 +234,29 @@ def _cmd_search_eval(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_perturb(args: argparse.Namespace) -> int:
+    from framewise.config import load_config
+    from framewise.data.adapter import load_dataset
+    from framewise.evals.perturb import run_perturbation_suite, save
+    cfg = load_config(args.config)
+    r = run_perturbation_suite(load_dataset(args.data_dir, cfg), cfg, args.data_dir, seed=args.seed)
+    print(f"perturbation suite seed={r['seed']}: {r['passed']}/{r['total']} pass, failed_by_severity={r['failed_by_severity']}")
+    for f, v in r["by_family"].items():
+        print(f"  {f:14s} {v['pass']}/{v['n']}")
+    for x in r["results"]:
+        if x["status"] == "FAIL":
+            print(f"  FAIL {x['id']} {x['family']} [{x['severity']}] {x.get('detail', '')[:160]}")
+    print("reports (redacted):", save(r, args.out))
+    return 1 if r["failed_by_severity"]["blocker"] else 0
+
+
 def _add_core(sub: Any) -> None:
+    pt = sub.add_parser("perturb", help="unseen perturbation suite (input noise + catalogue perturbations), redacted export")
+    pt.add_argument("--data-dir", default=DEFAULT_DATA)
+    pt.add_argument("--config", default=DEFAULT_CONFIG)
+    pt.add_argument("--seed", type=int, default=20261219)
+    pt.add_argument("--out", default="artifacts/perturb")
+    pt.set_defaults(func=_cmd_perturb)
     se = sub.add_parser("search-eval", help="AI search: exact-filter vs semantic vs hybrid on labelled queries")
     se.add_argument("--data-dir", default=DEFAULT_DATA)
     se.add_argument("--config", default=DEFAULT_CONFIG)

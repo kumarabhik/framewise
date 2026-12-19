@@ -113,14 +113,20 @@ class _TfidfBackend:
         return (self.m @ q.T).toarray().ravel()
 
 
+@lru_cache(maxsize=1)
+def _minilm_model():
+    """Load once per process (document embeddings are cached per catalogue separately)."""
+    os.environ.setdefault("HF_HUB_OFFLINE", "1")  # never download at request time
+    os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
+    from sentence_transformers import SentenceTransformer
+    return SentenceTransformer(MINILM, device="cpu", local_files_only=True)
+
+
 class _MiniLMBackend:
     name = "minilm"
 
     def __init__(self, docs: list[str]):
-        os.environ.setdefault("HF_HUB_OFFLINE", "1")  # never download at request time
-        os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
-        from sentence_transformers import SentenceTransformer
-        self.model = SentenceTransformer(MINILM, device="cpu", local_files_only=True)
+        self.model = _minilm_model()
         self.m = self.model.encode(docs, normalize_embeddings=True, batch_size=64, show_progress_bar=False)
 
     def scores(self, query: str) -> np.ndarray:
