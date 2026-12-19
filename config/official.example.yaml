@@ -1,0 +1,24 @@
+# Placeholders for the authorised official brief. Copy to config/official.yaml (gitignored if it
+# contains anything restricted) and fill ONLY with values from the organiser. Do not guess.
+config_version: official-template
+dataset_mode: official
+inherits: fixture.yaml
+
+official_limits:
+  status: UNVERIFIED          # set VERIFIED only with a source reference below
+  source_reference: null      # e.g. brief section / mentor message id
+  latency_p95_ms: null
+  cost_per_1k_sessions: null
+  baseline_definitions: null
+  scoring_protocol: null
+
+schema_mapping:               # official_column: canonical_column
+  # SKU_ID: frame_id
+  # CUSTOMER_ID: shopper_id
+  {}
+
+size_policy:
+  version: null
+  status: UNVERIFIED
+  match: exact_categorical
+  face_width_bands: null

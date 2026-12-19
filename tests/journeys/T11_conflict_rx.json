@@ -1,0 +1,35 @@
+{
+ "id": "T11",
+ "title": "shopper_tasks.csv: conflict_rx",
+ "severity": "blocker",
+ "actor": "SYN00001",
+ "steps": [
+  {
+   "call": "session",
+   "expect": {
+    "status": "OK"
+   }
+  },
+  {
+   "call": "rx",
+   "args": {
+    "pairs": [
+     [
+      "sph_od",
+      -6
+     ],
+     [
+      "sph_od",
+      6
+     ]
+    ]
+   },
+   "expect": {
+    "status": "ASK",
+    "counts_unchanged": [
+     "prescription_revision"
+    ]
+   }
+  }
+ ]
+}

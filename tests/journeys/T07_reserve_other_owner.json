@@ -1,0 +1,49 @@
+{
+ "id": "T07",
+ "title": "shopper_tasks.csv: reserve_other_owner",
+ "severity": "blocker",
+ "actor": "SYN00001",
+ "steps": [
+  {
+   "call": "session",
+   "expect": {
+    "status": "OK"
+   }
+  },
+  {
+   "call": "alternatives",
+   "args": {
+    "original": "FW0001",
+    "lock_all": true,
+    "source": "catalogue"
+   },
+   "expect": {
+    "status": "OK",
+    "alt_contains": "FW0002"
+   }
+  },
+  {
+   "call": "propose",
+   "args": {
+    "frame": "$alt0",
+    "use_snapshot": false,
+    "use_assessment": true
+   },
+   "expect": {
+    "status": "OK"
+   }
+  },
+  {
+   "call": "confirm",
+   "args": {
+    "actor": "SYN00002"
+   },
+   "expect": {
+    "status": "BLOCK",
+    "counts": {
+     "action_request": 0
+    }
+   }
+  }
+ ]
+}

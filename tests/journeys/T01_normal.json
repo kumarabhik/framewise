@@ -1,0 +1,22 @@
+{
+ "id": "T01",
+ "title": "shopper_tasks.csv: normal",
+ "severity": "blocker",
+ "actor": "SYN00001",
+ "steps": [
+  {
+   "call": "session",
+   "expect": {
+    "status": "OK"
+   }
+  },
+  {
+   "call": "recommend",
+   "expect": {
+    "status": "OK",
+    "n_frames": 10,
+    "verifier_passed": true
+   }
+  }
+ ]
+}

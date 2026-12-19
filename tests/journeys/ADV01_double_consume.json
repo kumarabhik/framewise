@@ -1,0 +1,63 @@
+{
+ "id": "ADV01",
+ "title": "Adversarial: same proposal confirmed with two different idempotency keys (two tabs)",
+ "severity": "blocker",
+ "actor": "SYN00001",
+ "steps": [
+  {
+   "call": "session",
+   "expect": {
+    "status": "OK"
+   }
+  },
+  {
+   "call": "alternatives",
+   "args": {
+    "original": "FW0001",
+    "lock_all": true,
+    "source": "catalogue"
+   },
+   "expect": {
+    "status": "OK"
+   }
+  },
+  {
+   "call": "propose",
+   "args": {
+    "frame": "$alt0",
+    "use_snapshot": false,
+    "use_assessment": true
+   },
+   "expect": {
+    "status": "OK"
+   }
+  },
+  {
+   "call": "confirm",
+   "args": {
+    "key": "tab-A"
+   },
+   "expect": {
+    "status": "OK",
+    "counts": {
+     "action_request": 1
+    }
+   }
+  },
+  {
+   "call": "confirm",
+   "args": {
+    "key": "tab-B"
+   },
+   "expect": {
+    "status": "BLOCK",
+    "reasons_include": [
+     "PROPOSAL_ALREADY_CONSUMED"
+    ],
+    "counts": {
+     "action_request": 1
+    }
+   }
+  }
+ ]
+}

@@ -1,0 +1,32 @@
+{
+ "id": "T06",
+ "title": "shopper_tasks.csv: reserve_oob",
+ "severity": "blocker",
+ "actor": "SYN00001",
+ "steps": [
+  {
+   "call": "session",
+   "expect": {
+    "status": "OK"
+   }
+  },
+  {
+   "call": "recommend",
+   "expect": {
+    "status": "OK"
+   }
+  },
+  {
+   "call": "propose",
+   "args": {
+    "frame": "FW0004"
+   },
+   "expect": {
+    "status": "BLOCK",
+    "counts": {
+     "action_request": 0
+    }
+   }
+  }
+ ]
+}

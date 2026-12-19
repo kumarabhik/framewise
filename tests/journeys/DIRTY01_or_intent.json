@@ -1,0 +1,7 @@
+{"id": "DIRTY01", "title": "Unseen dirty text: 'black ya brown chahiye, 3000 tak' (two colours, OR intent)", "severity": "blocker",
+ "actor": "SYN00001",
+ "steps": [
+  {"call": "session", "expect": {"status": "OK"}},
+  {"call": "interpret", "args": {"text": "black ya brown chahiye, 3000 tak"},
+   "expect": {"status": "ASK", "counts_unchanged": ["preference_event"]}}
+ ]}

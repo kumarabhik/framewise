@@ -1,0 +1,52 @@
+{
+ "id": "T03",
+ "title": "shopper_tasks.csv: exclude_gold (Hinglish)",
+ "severity": "major",
+ "actor": "SYN00001",
+ "steps": [
+  {
+   "call": "session",
+   "expect": {
+    "status": "OK"
+   }
+  },
+  {
+   "call": "interpret",
+   "args": {
+    "text": "gold nahi, 2500 tak"
+   },
+   "expect": {
+    "status": "OK",
+    "ops_include": [
+     {
+      "kind": "exclude",
+      "attribute": "colour",
+      "value": "gold"
+     },
+     {
+      "kind": "budget",
+      "value": 2500.0
+     }
+    ],
+    "counts_unchanged": [
+     "preference_event"
+    ]
+   }
+  },
+  {
+   "call": "apply_ops",
+   "expect": {
+    "status": "OK"
+   }
+  },
+  {
+   "call": "recommend",
+   "expect": {
+    "status_in": [
+     "OK"
+    ],
+    "verifier_passed": true
+   }
+  }
+ ]
+}

@@ -1,0 +1,65 @@
+# ── secrets / environment ────────────────────────────────────────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+config/official.yaml
+config/odin.yaml
+
+# ── organiser / event data (never commit) ────────────────────────────────────
+/data/odin/
+/synthetic_eyewear_purchases.csv
+*.zip
+
+# ── local artifacts: DBs, eval reports, model files ──────────────────────────
+/artifacts/
+*.sqlite3
+*.db
+
+# ── python ───────────────────────────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.egg-info/
+*.egg
+.pytest_cache/
+.venv/
+venv/
+env/
+build/
+dist/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.log
+
+# ── jupyter ──────────────────────────────────────────────────────────────────
+.ipynb_checkpoints/
+*.ipynb
+
+# ── ML / data science ────────────────────────────────────────────────────────
+*.pkl
+*.joblib
+*.h5
+*.hdf5
+*.parquet
+*.feather
+wandb/
+mlruns/
+lightning_logs/
+
+# ── OS / editor ──────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# ── AWS ──────────────────────────────────────────────────────────────────────
+.aws/
+response.json

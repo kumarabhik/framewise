@@ -1,0 +1,62 @@
+{
+ "id": "T14",
+ "title": "shopper_tasks.csv: missing_pd",
+ "severity": "blocker",
+ "actor": "SYN00001",
+ "steps": [
+  {
+   "call": "session",
+   "expect": {
+    "status": "OK"
+   }
+  },
+  {
+   "call": "rx",
+   "args": {
+    "pairs": [
+     [
+      "pd_binocular_mm",
+      null
+     ],
+     [
+      "pd_od_mm",
+      null
+     ],
+     [
+      "pd_os_mm",
+      null
+     ]
+    ]
+   },
+   "expect": {
+    "status_in": [
+     "OK",
+     "ASK",
+     "REVIEW"
+    ]
+   }
+  },
+  {
+   "call": "alternatives",
+   "args": {
+    "original": "FW0001",
+    "lock_all": true,
+    "source": "catalogue"
+   },
+   "expect": {
+    "status_in": [
+     "OK",
+     "NO_MATCH"
+    ],
+    "mode_in": [
+     "price_fallback",
+     "none"
+    ],
+    "alt_excludes": "FW0002",
+    "abstain_include": [
+     "MISSING_PD"
+    ]
+   }
+  }
+ ]
+}

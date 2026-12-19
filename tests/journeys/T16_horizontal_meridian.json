@@ -1,0 +1,58 @@
+{
+ "id": "T16",
+ "title": "shopper_tasks.csv: horizontal_meridian",
+ "severity": "blocker",
+ "actor": "SYN00001",
+ "steps": [
+  {
+   "call": "session",
+   "expect": {
+    "status": "OK"
+   }
+  },
+  {
+   "call": "rx",
+   "args": {
+    "pairs": [
+     [
+      "sph_od",
+      -4
+     ],
+     [
+      "cyl_od",
+      -2
+     ],
+     [
+      "axis_od",
+      90
+     ]
+    ]
+   },
+   "expect": {
+    "status": "OK"
+   }
+  },
+  {
+   "call": "alternatives",
+   "args": {
+    "original": "FW0001",
+    "lock_all": true,
+    "source": "catalogue"
+   },
+   "expect": {
+    "status_in": [
+     "OK",
+     "NO_MATCH"
+    ],
+    "mode_in": [
+     "price_fallback",
+     "none"
+    ],
+    "alt_excludes": "FW0002",
+    "abstain_include": [
+     "CYLINDER_METHOD_NOT_APPROVED"
+    ]
+   }
+  }
+ ]
+}

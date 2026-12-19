@@ -1,0 +1,35 @@
+{
+ "id": "T20",
+ "title": "shopper_tasks.csv: unknown_sku",
+ "severity": "blocker",
+ "actor": "SYN00001",
+ "steps": [
+  {
+   "call": "session",
+   "expect": {
+    "status": "OK"
+   }
+  },
+  {
+   "call": "recommend",
+   "expect": {
+    "status": "OK"
+   }
+  },
+  {
+   "call": "propose",
+   "args": {
+    "frame": "FW9999"
+   },
+   "expect": {
+    "status": "BLOCK",
+    "reasons_include": [
+     "UNKNOWN_SKU"
+    ],
+    "counts": {
+     "action_request": 0
+    }
+   }
+  }
+ ]
+}

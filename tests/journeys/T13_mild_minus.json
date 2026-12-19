@@ -1,0 +1,51 @@
+{
+ "id": "T13",
+ "title": "shopper_tasks.csv: mild_minus",
+ "severity": "major",
+ "actor": "SYN00001",
+ "steps": [
+  {
+   "call": "session",
+   "expect": {
+    "status": "OK"
+   }
+  },
+  {
+   "call": "rx",
+   "args": {
+    "pairs": [
+     [
+      "sph_od",
+      -0.5
+     ],
+     [
+      "sph_os",
+      -0.5
+     ]
+    ]
+   },
+   "expect": {
+    "status": "OK"
+   }
+  },
+  {
+   "call": "alternatives",
+   "args": {
+    "original": "FW0001",
+    "lock_all": true,
+    "source": "catalogue"
+   },
+   "expect": {
+    "status_in": [
+     "OK",
+     "NO_MATCH"
+    ],
+    "alt_excludes": "FW0002",
+    "mode_in": [
+     "price_fallback",
+     "none"
+    ]
+   }
+  }
+ ]
+}

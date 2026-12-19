@@ -1,0 +1,35 @@
+{
+ "id": "T10",
+ "title": "shopper_tasks.csv: missing_axis",
+ "severity": "blocker",
+ "actor": "SYN00001",
+ "steps": [
+  {
+   "call": "session",
+   "expect": {
+    "status": "OK"
+   }
+  },
+  {
+   "call": "rx",
+   "args": {
+    "pairs": [
+     [
+      "cyl_od",
+      -2
+     ],
+     [
+      "axis_od",
+      null
+     ]
+    ]
+   },
+   "expect": {
+    "status": "REVIEW",
+    "counts": {
+     "review": 1
+    }
+   }
+  }
+ ]
+}

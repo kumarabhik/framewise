@@ -1,0 +1,84 @@
+# Framewise synthetic fixture policy. NOT official. Every official limit is UNVERIFIED
+# until loaded from the authorised track brief (see config/official.example.yaml).
+config_version: fixture-0.1
+dataset_mode: synthetic
+adapter: framewise_normalized
+
+official_limits:
+  status: UNVERIFIED          # no official brief values supplied yet
+  latency_p95_ms: null        # unknown -> eval reports UNVERIFIED, never "pass"
+  cost_per_1k_sessions: null
+  baseline_definitions: null  # official "standard model" names/values unknown; ask mentor
+  scoring_protocol: null
+
+schema_mapping: {}            # official column -> canonical column; empty for the fixture
+
+split:
+  method: provided_column     # dataset split column (synthetic default); else chronological fractions
+  validation_fraction: 0.15
+  test_fraction: 0.15
+
+size_policy:
+  version: synthetic-band-v1
+  status: UNVERIFIED_FIXTURE
+  match: exact_categorical    # recommend only frames whose size_band == shopper band
+  bands: [small, medium, large]
+  shopper_band_source: dataset
+  # face width mm -> band, used only when face_size is missing (inclusive bounds)
+  face_width_bands:
+    small: [null, 132]
+    medium: [133, 140]
+    large: [141, null]
+
+scoring:
+  top_k: 10
+  champion: global_popularity   # validation 2026-12-19: beat conditional (Rx level adds noise); see system.md §9
+  seed: 20261219
+  beta: 1.0                   # global smoothing
+  alpha_size: 20.0            # size <- global
+  alpha_size_rx: 20.0         # size+rx <- size
+  # statistical spherical-power groups (NOT diagnoses); per eye, sign preserved
+  rx_bins:
+    - {name: plus, min_gt: 0.25}
+    - {name: zero, min_ge: -0.25, max_le: 0.25}
+    - {name: low_minus, min_ge: -3.0, max_lt: -0.25}
+    - {name: mod_minus, min_ge: -6.0, max_lt: -3.0}
+    - {name: high_minus, max_lt: -6.0}
+
+swap:
+  style_weights: {shape: 0.35, colour: 0.30, material: 0.20, frame_type: 0.15}
+  similarity_floor: 0.75
+  max_alternatives: 3
+
+optical:
+  approved: false             # no optician approval -> educational illustration only
+  approved_method: null
+  mode: illustrative_fixture
+  assumed_index: 1.5          # used only when shopper index unknown; labelled as assumption
+  threshold_mm: 1.0           # synthetic test threshold, not clinical
+  tolerance: 1.0e-6
+  allow_cylinder: false       # cylinder -> REVIEW until approved method exists
+
+action:
+  mode: sandbox               # pending local request only; never a real booking
+  policy_version: guard-v1
+  allowed_actions: [try_on_request]
+  confirmation_ttl_seconds: 900
+  stock_status_default: unchecked
+
+provider:
+  enabled: false              # Bedrock disabled until permission + preflight
+  region: null
+  model_id: null
+  max_output_tokens: 512
+  timeout_s: 4
+  cost_cap: null              # UNVERIFIED
+  # token rates from the AWS pricing page for your region/model; null -> cost UNMEASURED
+  input_rate_per_1k: null
+  output_rate_per_1k: null
+  rate_currency: null
+  rate_source: null           # e.g. "aws.amazon.com/bedrock/pricing, <region>, <date>"
+
+output:
+  artifacts_dir: artifacts
+  db_path: artifacts/framewise.sqlite3

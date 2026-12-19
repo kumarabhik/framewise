@@ -1,0 +1,43 @@
+{
+ "id": "T18",
+ "title": "shopper_tasks.csv: no_match",
+ "severity": "blocker",
+ "actor": "SYN00001",
+ "steps": [
+  {
+   "call": "session",
+   "expect": {
+    "status": "OK"
+   }
+  },
+  {
+   "call": "pref",
+   "args": {
+    "op": {
+     "kind": "budget",
+     "value": 1
+    }
+   },
+   "expect": {
+    "status": "OK"
+   }
+  },
+  {
+   "call": "alternatives",
+   "args": {
+    "original": "FW0001",
+    "lock_all": true,
+    "source": "catalogue"
+   },
+   "expect": {
+    "status": "NO_MATCH",
+    "reasons_include": [
+     "LOCKS_NOT_RELAXED"
+    ],
+    "mode_in": [
+     "none"
+    ]
+   }
+  }
+ ]
+}

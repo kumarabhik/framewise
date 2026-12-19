@@ -1,0 +1,30 @@
+{
+ "id": "T02",
+ "title": "shopper_tasks.csv: demo_swap",
+ "severity": "blocker",
+ "actor": "SYN00001",
+ "steps": [
+  {
+   "call": "session",
+   "expect": {
+    "status": "OK"
+   }
+  },
+  {
+   "call": "alternatives",
+   "args": {
+    "original": "FW0001",
+    "lock_all": true,
+    "source": "catalogue"
+   },
+   "expect": {
+    "status": "OK",
+    "mode_in": [
+     "optical_illustrative"
+    ],
+    "alt_contains": "FW0002",
+    "checker_passed": true
+   }
+  }
+ ]
+}

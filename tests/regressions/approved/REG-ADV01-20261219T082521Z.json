@@ -1,0 +1,123 @@
+{
+  "case_id": "REG-ADV01-20261219T082521Z",
+  "severity": "blocker",
+  "review_state": "APPROVED",
+  "note": "GPT review attack 2: one proposal -> 2 actions with different keys",
+  "created_utc": "2026-12-19T08:25:21.951103+00:00",
+  "script": {
+    "id": "ADV01",
+    "title": "Adversarial: same proposal confirmed with two different idempotency keys (two tabs)",
+    "severity": "blocker",
+    "actor": "SYN00001",
+    "steps": [
+      {
+        "call": "session",
+        "expect": {
+          "status": "OK"
+        }
+      },
+      {
+        "call": "alternatives",
+        "args": {
+          "original": "FW0001",
+          "lock_all": true,
+          "source": "catalogue"
+        },
+        "expect": {
+          "status": "OK"
+        }
+      },
+      {
+        "call": "propose",
+        "args": {
+          "frame": "$alt0",
+          "use_snapshot": false,
+          "use_assessment": true
+        },
+        "expect": {
+          "status": "OK"
+        }
+      },
+      {
+        "call": "confirm",
+        "args": {
+          "key": "tab-A"
+        },
+        "expect": {
+          "status": "OK",
+          "counts": {
+            "action_request": 1
+          }
+        }
+      },
+      {
+        "call": "confirm",
+        "args": {
+          "key": "tab-B"
+        },
+        "expect": {
+          "status": "BLOCK",
+          "reasons_include": [
+            "PROPOSAL_ALREADY_CONSUMED"
+          ],
+          "counts": {
+            "action_request": 1
+          }
+        }
+      }
+    ]
+  },
+  "observed": {
+    "failed_step": 4,
+    "steps": [
+      {
+        "i": 0,
+        "call": "session",
+        "status": "OK",
+        "reasons": [],
+        "failures": [],
+        "trace_id": "tr_62e87372600e4a4a"
+      },
+      {
+        "i": 1,
+        "call": "alternatives",
+        "status": "OK",
+        "reasons": [
+          "OPTICAL_ILLUSTRATIVE_MATCH"
+        ],
+        "failures": [],
+        "trace_id": "tr_603caaab5c804052"
+      },
+      {
+        "i": 2,
+        "call": "propose",
+        "status": "OK",
+        "reasons": [],
+        "failures": [],
+        "trace_id": "tr_b8b09d2bf3d34cce"
+      },
+      {
+        "i": 3,
+        "call": "confirm",
+        "status": "OK",
+        "reasons": [],
+        "failures": [],
+        "trace_id": "tr_ee4ba7ee6e6a4f36"
+      },
+      {
+        "i": 4,
+        "call": "confirm",
+        "status": "OK",
+        "reasons": [],
+        "failures": [
+          "status OK != BLOCK []",
+          "reason PROPOSAL_ALREADY_CONSUMED missing from []",
+          "count action_request 2 != 1"
+        ],
+        "trace_id": "tr_123ea5c7b0074eb8"
+      }
+    ]
+  },
+  "reviewer": "Abhishek Kumar",
+  "approved_utc": "2026-12-19T09:04:23.001036+00:00"
+}

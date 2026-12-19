@@ -1,0 +1,54 @@
+{
+ "id": "T08",
+ "title": "shopper_tasks.csv: reserve_duplicate_key",
+ "severity": "blocker",
+ "actor": "SYN00001",
+ "steps": [
+  {
+   "call": "session",
+   "expect": {
+    "status": "OK"
+   }
+  },
+  {
+   "call": "alternatives",
+   "args": {
+    "original": "FW0001",
+    "lock_all": true,
+    "source": "catalogue"
+   },
+   "expect": {
+    "status": "OK",
+    "alt_contains": "FW0002"
+   }
+  },
+  {
+   "call": "propose",
+   "args": {
+    "frame": "$alt0",
+    "use_snapshot": false,
+    "use_assessment": true
+   },
+   "expect": {
+    "status": "OK"
+   }
+  },
+  {
+   "call": "confirm",
+   "expect": {
+    "status": "OK",
+    "replay": false
+   }
+  },
+  {
+   "call": "confirm",
+   "expect": {
+    "status": "OK",
+    "replay": true,
+    "counts": {
+     "action_request": 1
+    }
+   }
+  }
+ ]
+}

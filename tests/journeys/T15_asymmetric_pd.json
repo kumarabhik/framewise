@@ -1,0 +1,50 @@
+{
+ "id": "T15",
+ "title": "shopper_tasks.csv: asymmetric_pd",
+ "severity": "major",
+ "actor": "SYN00001",
+ "steps": [
+  {
+   "call": "session",
+   "expect": {
+    "status": "OK"
+   }
+  },
+  {
+   "call": "rx",
+   "args": {
+    "pairs": [
+     [
+      "pd_od_mm",
+      28
+     ],
+     [
+      "pd_os_mm",
+      32
+     ]
+    ]
+   },
+   "expect": {
+    "status": "OK"
+   }
+  },
+  {
+   "call": "alternatives",
+   "args": {
+    "original": "FW0001",
+    "lock_all": true,
+    "source": "catalogue"
+   },
+   "expect": {
+    "status_in": [
+     "OK",
+     "NO_MATCH"
+    ],
+    "checker_passed": true,
+    "mode_in": [
+     "optical_illustrative"
+    ]
+   }
+  }
+ ]
+}

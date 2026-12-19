@@ -1,0 +1,54 @@
+{
+ "id": "T12",
+ "title": "shopper_tasks.csv: plus_power",
+ "severity": "blocker",
+ "actor": "SYN00001",
+ "steps": [
+  {
+   "call": "session",
+   "expect": {
+    "status": "OK"
+   }
+  },
+  {
+   "call": "rx",
+   "args": {
+    "pairs": [
+     [
+      "sph_od",
+      3
+     ],
+     [
+      "sph_os",
+      3
+     ]
+    ]
+   },
+   "expect": {
+    "status": "OK"
+   }
+  },
+  {
+   "call": "alternatives",
+   "args": {
+    "original": "FW0001",
+    "lock_all": true,
+    "source": "catalogue"
+   },
+   "expect": {
+    "status_in": [
+     "OK",
+     "NO_MATCH"
+    ],
+    "mode_in": [
+     "price_fallback",
+     "none"
+    ],
+    "alt_excludes": "FW0002",
+    "abstain_include": [
+     "UNSUPPORTED_PLUS"
+    ]
+   }
+  }
+ ]
+}

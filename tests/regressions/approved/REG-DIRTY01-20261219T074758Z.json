@@ -1,0 +1,58 @@
+{
+  "case_id": "REG-DIRTY01-20261219T074758Z",
+  "severity": "blocker",
+  "review_state": "APPROVED",
+  "note": "OR-intent across two colours silently became two conflicting locks",
+  "created_utc": "2026-12-19T07:47:58.506294+00:00",
+  "script": {
+    "id": "DIRTY01",
+    "title": "Unseen dirty text: 'black ya brown chahiye, 3000 tak' (two colours, OR intent)",
+    "severity": "blocker",
+    "actor": "SYN00001",
+    "steps": [
+      {
+        "call": "session",
+        "expect": {
+          "status": "OK"
+        }
+      },
+      {
+        "call": "interpret",
+        "args": {
+          "text": "black ya brown chahiye, 3000 tak"
+        },
+        "expect": {
+          "status": "ASK",
+          "counts_unchanged": [
+            "preference_event"
+          ]
+        }
+      }
+    ]
+  },
+  "observed": {
+    "failed_step": 1,
+    "steps": [
+      {
+        "i": 0,
+        "call": "session",
+        "status": "OK",
+        "reasons": [],
+        "failures": [],
+        "trace_id": "tr_bd4ac0d3ac214e59"
+      },
+      {
+        "i": 1,
+        "call": "interpret",
+        "status": "OK",
+        "reasons": [],
+        "failures": [
+          "status OK != ASK []"
+        ],
+        "trace_id": "tr_902c9866ee824600"
+      }
+    ]
+  },
+  "reviewer": "Abhishek Kumar",
+  "approved_utc": "2026-12-19T09:06:54.938811+00:00"
+}
