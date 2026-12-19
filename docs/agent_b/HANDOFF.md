@@ -71,3 +71,8 @@ Agent B edited only `docs/agent_b/**`, `README.md` (submission section), and `ar
 5. Record the Loom (`docs/agent_b/LOOM_SCRIPT.md`) and check it plays when logged out.
 6. Authorise the GitLab push explicitly, after H1 is fixed and the hygiene scan is re-run.
 7. Submit before 16:30 IST and keep the receipt. Agent B has not pushed, recorded or submitted anything.
+
+## Budget fix (owner-authorised, 15:35–15:45 IST) and freeze
+- Implemented by Agent B per the owner's instruction; details and evidence in `system.md` §9.17. Re-verified by Agent A: pytest 179, fixture 0.177 / ODIN 0.0763, 24/24, 0 blockers, ui_smoke + demo_5min OK.
+- Agent A then added engagement scoring to arm B (§9.18 / D38). At 15:48 IST Agent B re-ran `tests/test_budget.py`, `test_experiment.py` and `test_feedback.py`: 37 passed. Arm-B budget parity and arm-A identity still hold.
+- **Freeze for submission at 15:50 IST.** Agent B makes no further code edits. Open owner decision: auto-apply declared dataset budgets? (Currently they apply only after confirmation.)

@@ -232,11 +232,17 @@ if S.get("ab"):
                 fb = ar.get("feedback") or {}
                 rows = [{"rank": i + 1, "frame": f, **{k: cat_.loc[f, k] for k in ("shape", "colour", "material", "frame_type")},
                          "price ₹": cat_.loc[f, "price_inr"],
+                         **({"in your usual price range": "✓" if soft["low"] <= float(cat_.loc[f, "price_inr"]) <= soft["high"] else ""}
+                            if (soft := ar.get("soft_spending_range")) else {}),
                          **({"score": fb[f]["score"], "from history": fb[f]["base"], "from your clicks/likes": fb[f]["affinity"],
                              "because you engaged with": ", ".join(fb[f]["because"])} if f in fb else {})}
                         for i, f in enumerate(ar["frame_ids"])]
                 st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
                 if ar["variant"] == "B":
+                    if ar.get("soft_spending_range"):
+                        r_ = ar["soft_spending_range"]
+                        st.caption(f"Order: frames in your usual price range (₹{r_['low']:,.0f}–₹{r_['high']:,.0f}, from "
+                                   f"{r_['n']} earlier purchases) come first, then by score. This only reorders; nothing is filtered out.")
                     st.caption(f"{ar.get('engagement_events', 0)} click/like/shortlist event(s) used. Score = 65% history order + "
                                "35% match with what you engaged with (like 3, shortlist 2, click 1). Weights are demo choices, "
                                "not learned from real traffic.")
