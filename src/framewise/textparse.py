@@ -11,7 +11,12 @@ from typing import Optional
 
 from framewise.planner import Budget, Constraint, IntentPlan, screen_input, stated_amounts
 
-NEGATION = {"nahi", "nahin", "nai", "mat", "no", "not", "avoid", "bina", "without", "dont", "don't", "never", "except"}
+# Negation scope (QA search-eval finding): prefix cues negate values AFTER them ("no gold", "nothing red"),
+# Hinglish postfix cues negate values BEFORE them ("gold nahi"); "bina" goes either way -> ASK if values on both sides.
+NEG_PREFIX = {"no", "not", "avoid", "without", "dont", "don't", "never", "except", "nothing", "none", "hate", "skip"}
+NEG_POSTFIX = {"nahi", "nahin", "nai", "mat"}
+NEG_EITHER = {"bina"}
+NEGATION = NEG_PREFIX | NEG_POSTFIX | NEG_EITHER
 BUDGET_CUES = re.compile(r"(tak|under|upto|up to|max|below|within|se kam|ke andar|less than|<=?)", re.IGNORECASE)
 # Hinglish / common synonyms -> canonical catalogue tokens (versioned with norm-v1 vocabulary)
 SYNONYMS = {
@@ -31,6 +36,23 @@ def _tokens(clause: str) -> list[str]:
         if " " in k or "-" in k:
             c = c.replace(k, SYNONYMS[k])
     return [SYNONYMS.get(t, t) for t in re.findall(r"[a-z_']+", c)]
+
+
+def _negated_positions(toks: list[str], positions: list[int], notes: list[str]) -> set[int]:
+    """Which value positions a negation cue in this clause covers (see NEG_* above)."""
+    neg: set[int] = set()
+    for j, t in enumerate(toks):
+        before = {p for p in positions if p < j}
+        after = {p for p in positions if p > j}
+        if t in NEG_PREFIX:
+            neg |= after
+        elif t in NEG_POSTFIX:
+            neg |= before
+        elif t in NEG_EITHER:
+            if before and after:
+                notes.append("NEGATION_SCOPE_UNCLEAR")
+            neg |= before | after
+    return neg
 
 
 # Properties the catalogue cannot verify: never silently dropped -> ASK so the shopper knows they are ignored.
@@ -56,7 +78,7 @@ def parse_style_text(text: str, vocab: dict[str, set[str]]) -> tuple[Optional[In
         toks = _tokens(clause)
         if not toks:
             continue
-        neg = any(t in NEGATION for t in toks)
+        found: list[tuple[int, str, str]] = []  # (position, attribute, value)
         for i, t in enumerate(toks):
             joined = t if t in lookup else (f"{t}_{toks[i + 1]}" if i + 1 < len(toks) else "")
             key = t if t in lookup else (joined if joined in lookup else None)
@@ -66,8 +88,11 @@ def parse_style_text(text: str, vocab: dict[str, set[str]]) -> tuple[Optional[In
             if len(attrs) > 1:
                 notes.append(f"AMBIGUOUS_ATTRIBUTE:{key}")
                 continue
+            found.append((i, next(iter(attrs)), key))
+        negated = _negated_positions(toks, [pos for pos, _, _ in found], notes)
+        for pos, attr, key in found:
             # planner schema forbids "_" in values: plan uses spaces, controller maps back to catalogue tokens
-            constraints.append(Constraint(kind="exclude" if neg else "prefer", attribute=next(iter(attrs)),
+            constraints.append(Constraint(kind="exclude" if pos in negated else "prefer", attribute=attr,
                                           value=key.replace("_", " ")))
     budget = None
     amounts = stated_amounts(text)
