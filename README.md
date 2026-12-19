@@ -101,7 +101,8 @@ All of these default to enabled. Set one to `0`, `false`, `no` or `off` to disab
 
 | Flag | When disabled or failing |
 |---|---|
-| `ENABLE_NDCG` | Eval metrics are Hit@10 only (`ndcg_status`). |
+| `ENABLE_NDCG` | NDCG@10 is skipped (`ndcg_status`). Other metrics continue. |
+| `ENABLE_MRR` | MRR@10 is skipped (`mrr_status`). Other metrics continue. |
 | `ENABLE_WEIGHTED_EVALUATION` | The dashboard combined score uses 100% Hit@10. |
 | `ENABLE_PERSONALIZATION` | A/B arm B serves global popularity, and an `ab_recommend_fallback` step is written to the trace. |
 | `ENABLE_AB_TESTING` | The A/B demo toggle is hidden. |
@@ -110,4 +111,6 @@ All of these default to enabled. Set one to `0`, `false`, `no` or `off` to disab
 
 The guard, the independent verifiers, owner authorisation and the size-band filter are **not** flags and are always on.
 
-The dashboard's weighted selection score is w·Hit@10 + (1−w)·NDCG@10. It defaults to 70/30, uses cached validation metrics only and is experimental: it never replaces the champion.
+The dashboard's weighted selection score is w1·Hit@10 + w2·NDCG@10 + w3·MRR@10. It defaults to 60/25/15, and the weights always sum to 100%. It uses cached validation metrics only and is experimental: it never replaces the champion.
+
+When a metric is unavailable, its weight is redistributed proportionally over the remaining metrics. If neither NDCG nor MRR is available, or weighting is disabled, the score is 100% Hit@10.

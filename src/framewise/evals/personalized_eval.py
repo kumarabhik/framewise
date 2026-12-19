@@ -26,8 +26,15 @@ def _metrics(ranks: list) -> dict[str, float]:
     n = len(ranks)
     r = [x for x in ranks if x is not None]
     out = {"hit_at_5": round(sum(1 for x in r if x <= 5) / n, 4), "hit_at_10": round(sum(1 for x in r if x <= 10) / n, 4),
-           "mrr_at_10": round(sum(1 / x for x in r if x <= 10) / n, 4)}
+           }
     from framewise.flags import enabled
+    if enabled("ENABLE_MRR"):  # optional; on failure keep the remaining metrics
+        try:
+            out["mrr_at_10"] = round(sum(1 / x for x in r if x <= 10) / n, 4)
+        except Exception as exc:  # noqa: BLE001
+            out["mrr_status"] = f"FAILED_SKIPPED: {type(exc).__name__}"
+    else:
+        out["mrr_status"] = "DISABLED"
     if enabled("ENABLE_NDCG"):  # optional; on failure fall back to Hit@10-only metrics
         try:
             out["ndcg_at_10"] = round(sum(1 / math.log2(x + 1) for x in r if x <= 10) / n, 4)

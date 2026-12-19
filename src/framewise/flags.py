@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import os
 
-FLAGS = ("ENABLE_NDCG", "ENABLE_WEIGHTED_EVALUATION", "ENABLE_PERSONALIZATION",
+FLAGS = ("ENABLE_NDCG", "ENABLE_MRR", "ENABLE_WEIGHTED_EVALUATION", "ENABLE_PERSONALIZATION",
          "ENABLE_AB_TESTING", "ENABLE_BEDROCK", "ENABLE_REGRET_SWAP")
 FALSY = {"0", "false", "no", "off"}
 
@@ -24,19 +24,46 @@ def snapshot() -> dict[str, bool]:
     return {f: enabled(f) for f in FLAGS}
 
 
-def combined_scores(models: dict[str, dict], w_hit: float = 0.7) -> tuple[list[dict], float, str]:
-    """Experimental selection score = w_hit*Hit@10 + (1-w_hit)*NDCG@10 over CACHED metrics (no re-evaluation).
-    Falls back to 100% Hit@10 when weighting or NDCG is disabled, or NDCG is missing for any model."""
-    use_ndcg = enabled("ENABLE_NDCG") and enabled("ENABLE_WEIGHTED_EVALUATION") and \
-        all(isinstance(m.get("ndcg_at_10"), (int, float)) for m in models.values())
-    w = min(max(float(w_hit), 0.0), 1.0) if use_ndcg else 1.0
-    mode = "weighted" if use_ndcg else "FALLBACK: 100% Hit@10 (" + (
-        "NDCG disabled" if not enabled("ENABLE_NDCG") else "weighting disabled" if not enabled("ENABLE_WEIGHTED_EVALUATION")
-        else "NDCG unavailable") + ")"
-    rows = [{"model": k, "Hit@10": m["hit_at_10"], "NDCG@10": m.get("ndcg_at_10") if use_ndcg else None,
-             "combined": round(w * m["hit_at_10"] + (1 - w) * (m.get("ndcg_at_10") or 0.0 if use_ndcg else 0.0), 5)}
-            for k, m in models.items()]
+DEFAULT_WEIGHTS = {"hit_at_10": 0.60, "ndcg_at_10": 0.25, "mrr_at_10": 0.15}
+METRIC_FLAG = {"ndcg_at_10": "ENABLE_NDCG", "mrr_at_10": "ENABLE_MRR"}
+
+
+def normalize(weights: dict[str, float]) -> dict[str, float]:
+    w = {k: max(float(v), 0.0) for k, v in weights.items()}
+    t = sum(w.values())
+    return {k: v / t for k, v in w.items()} if t > 0 else {"hit_at_10": 1.0}
+
+
+def combined_scores(models: dict[str, dict], weights: dict[str, float] | None = None
+                    ) -> tuple[list[dict], dict[str, float], str, list[str]]:
+    """Experimental selection score = sum_m w_m * metric_m over CACHED metrics (no retraining/re-evaluation).
+    Unavailable metrics (flag off, missing or non-numeric for any model) are dropped and their weight is
+    redistributed proportionally over the remaining ones; weighting disabled or nothing left => 100% Hit@10.
+    Returns (rows, weights_used, mode, fallbacks). Never promotes a model."""
+    w = normalize(weights or DEFAULT_WEIGHTS)
+    fallbacks: list[str] = []
+    if not enabled("ENABLE_WEIGHTED_EVALUATION"):
+        used, fallbacks = {"hit_at_10": 1.0}, ["WEIGHTED_EVALUATION_DISABLED:HIT10_ONLY"]
+    else:
+        avail = {}
+        for m, x in w.items():
+            if m in METRIC_FLAG and not enabled(METRIC_FLAG[m]):
+                fallbacks.append(f"{m.upper()}_DISABLED:WEIGHT_REDISTRIBUTED")
+            elif not all(isinstance(r.get(m), (int, float)) for r in models.values()):
+                fallbacks.append(f"{m.upper()}_UNAVAILABLE:WEIGHT_REDISTRIBUTED")
+            else:
+                avail[m] = x
+        used = normalize(avail) if sum(avail.values()) > 0 else {"hit_at_10": 1.0}
+        if "hit_at_10" not in used:
+            used = {"hit_at_10": 1.0}
+            fallbacks.append("HIT10_WEIGHT_ZERO_OR_MISSING:HIT10_ONLY")
+    mode = "weighted" if not fallbacks else "FALLBACK: " + "; ".join(fallbacks)
+    rows = []
+    for k, r in models.items():
+        row = {"model": k, "Hit@10": r.get("hit_at_10"), "NDCG@10": r.get("ndcg_at_10"), "MRR@10": r.get("mrr_at_10")}
+        row["combined"] = round(sum(wt * float(r[m]) for m, wt in used.items()), 5)
+        rows.append(row)
     rows.sort(key=lambda r: (-r["combined"], r["model"]))
     for i, r in enumerate(rows, 1):
         r["rank"] = i
-    return rows, w, mode
+    return rows, {k: round(v, 4) for k, v in used.items()}, mode, fallbacks

@@ -511,3 +511,33 @@ Global ranks first under every weight.
 - pytest **190 passed**.
 - Evals unchanged: fixture 0.177 and ODIN 0.0763, 24/24, 0 blockers (`*flags-*`).
 - `ui_smoke.py` passes. The dashboard AppTest passes with the slider moved to 30/70 and no exceptions. `demo_5min.py` exits 0.
+
+### 9.20 MRR@10 and 3-way weighted selection (16:09 IST, owner request)
+
+**D40. What changed:**
+- `ENABLE_MRR` guards MRR@10 in `_metrics`, with try/except. When it is disabled or fails, `mrr_status` is recorded and the other metrics continue. The cached validation artifacts already contained `mrr_at_10`, so nothing was re-evaluated or retrained, and the held-out test was not touched.
+- `flags.combined_scores(models, weights)`:
+  - default weights 60/25/15, normalised to sum to 1;
+  - an unavailable metric (flag off, or missing for any model) has its weight redistributed proportionally;
+  - with nothing left, or weighting disabled, the score is 100% Hit@10;
+  - returns `fallbacks` codes.
+- Dashboard: Hit and NDCG sliders, with MRR = the remainder (always 100%). It shows each metric, the combined score, the rank, the mode and the weights used.
+
+**Audit record:** metric failures are recorded as `ndcg_status` / `mrr_status` in the eval JSON. Fallbacks are shown in the dashboard's "Mode" line. The dashboard is read-only, so it writes **no** trace rows. Runtime fallbacks (personalization, swap) remain in `trace_step` (§9.19).
+
+**Measured, validation, cached:**
+
+| Dataset | Model | Hit@10 | NDCG@10 | MRR@10 | Combined (60/25/15) |
+|---|---|---|---|---|---|
+| fixture | global | 0.177 | 0.0981 | 0.0740 | 0.14182 |
+| fixture | personalized | 0.177 | 0.0979 | 0.0738 | 0.14174 |
+| ODIN | global | 0.0763 | 0.0346 | 0.0222 | 0.05776 |
+| ODIN | personalized | 0.0744 | 0.0341 | 0.0221 | 0.05648 |
+
+Global ranks #1 on both datasets. The champion is unchanged.
+
+**Verified:**
+- `tests/test_flags.py`: 19 tests, covering positions 1, 5 and 10, missing, beyond 10, disabled, failure, the 60/25/15 defaults, normalisation, the three redistribution cases and weighting disabled.
+- pytest **198 passed**.
+- Evals: fixture 0.177 and ODIN 0.0763, 24/24, 0 blockers (`*mrr-*`).
+- Dashboard AppTest: no exceptions with the sliders moved to 40/25/35.

@@ -75,14 +75,18 @@ with tabs[0]:
             from framewise.flags import combined_scores, enabled as _flag
             st.markdown("**Experimental weighted model selection** (cached validation metrics; no retraining or re-evaluation; "
                         "the official champion is NOT replaced)")
-            if _flag("ENABLE_WEIGHTED_EVALUATION") and _flag("ENABLE_NDCG"):
-                w_hit = st.slider("Hit@10 weight (%)", 0, 100, 70, 5, key=f"w_{mode}")
-                st.caption(f"NDCG@10 weight = {100 - w_hit}% (always sums to 100%)")
+            if _flag("ENABLE_WEIGHTED_EVALUATION"):
+                c1, c2 = st.columns(2)
+                w_hit = c1.slider("Hit@10 weight (%)", 0, 100, 60, 5, key=f"wh_{mode}")
+                w_ndcg = c2.slider("NDCG@10 weight (%)", 0, 100 - w_hit, min(25, 100 - w_hit), 5, key=f"wn_{mode}")
+                st.caption(f"MRR@10 weight = {100 - w_hit - w_ndcg}% (the three always sum to 100%)")
+                weights = {"hit_at_10": w_hit, "ndcg_at_10": w_ndcg, "mrr_at_10": 100 - w_hit - w_ndcg}
             else:
-                w_hit = 100
-            rows_w, w_used, wmode = combined_scores(pers["models"], w_hit / 100)
+                weights = {"hit_at_10": 100}
+            rows_w, used, wmode, fb = combined_scores(pers["models"], weights)
             st.dataframe(pd.DataFrame(rows_w).astype(str), hide_index=True, width="stretch")
-            st.caption(f"Mode: {wmode} · Hit@10 {w_used:.0%} / NDCG@10 {1 - w_used:.0%}. Official champion stays global_popularity.")
+            st.caption(f"Mode: {wmode} · weights used: " + ", ".join(f"{k} {v:.0%}" for k, v in used.items())
+                       + ". Official champion stays global_popularity.")
     st.markdown("**Final held-out test (run once, 14:50 IST, read from artifacts, never re-run)**")
     for mode in ("odin", "fixture"):
         f, fp = latest(f"eval_test_*FINAL-HELDOUT-{mode}.json")

@@ -10,8 +10,8 @@ from framewise.evals.personalized_eval import _metrics
 
 ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "synthetic"
-MODELS = {"global_popularity": {"hit_at_10": 0.177, "ndcg_at_10": 0.0981},
-          "personalized_v0": {"hit_at_10": 0.177, "ndcg_at_10": 0.0979}}
+MODELS = {"global_popularity": {"hit_at_10": 0.177, "ndcg_at_10": 0.0981, "mrr_at_10": 0.074},
+          "personalized_v0": {"hit_at_10": 0.177, "ndcg_at_10": 0.0979, "mrr_at_10": 0.0738}}
 
 
 def test_defaults_all_enabled_and_no_mandatory_flags():
@@ -26,24 +26,61 @@ def test_ndcg_flag_and_fallback(monkeypatch):
     assert "ndcg_at_10" not in m and m["ndcg_status"] == "DISABLED" and m["hit_at_10"] == round(2 / 3, 4)
 
 
-@pytest.mark.parametrize("w,top", [(0.7, "global_popularity"), (1.0, "global_popularity"), (0.0, "global_popularity")])
-def test_weighted_scores_sum_and_rank(w, top):
-    rows, used, mode = flags.combined_scores(MODELS, w)
-    assert mode == "weighted" and used == w and rows[0]["model"] == top and [r["rank"] for r in rows] == [1, 2]
+@pytest.mark.parametrize("ranks,mrr", [([1], 1.0), ([5], 0.2), ([10], 0.1), ([None], 0.0), ([11], 0.0),
+                                       ([1, 5, 10, None], round((1 + 0.2 + 0.1) / 4, 4))])
+def test_mrr_positions(ranks, mrr):
+    assert _metrics(ranks)["mrr_at_10"] == mrr
+
+
+def test_mrr_disabled_keeps_other_metrics(monkeypatch):
+    monkeypatch.setenv("ENABLE_MRR", "0")
+    m = _metrics([1, 5])
+    assert "mrr_at_10" not in m and m["mrr_status"] == "DISABLED" and m["hit_at_10"] == 1.0 and "ndcg_at_10" in m
+
+
+def test_metric_failure_recorded_not_fatal(monkeypatch):
+    import framewise.evals.personalized_eval as pe
+    monkeypatch.setattr(pe.math, "log2", lambda x: (_ for _ in ()).throw(ValueError("x")))
+    m = _metrics([1, 5])
+    assert m["ndcg_status"].startswith("FAILED") and m["hit_at_10"] == 1.0 and m["mrr_at_10"] == 0.6
+
+
+def test_default_weights_60_25_15_and_ranking():
+    rows, used, mode, fb = flags.combined_scores(MODELS)
+    assert used == {"hit_at_10": 0.6, "ndcg_at_10": 0.25, "mrr_at_10": 0.15} and mode == "weighted" and fb == []
     g = next(r for r in rows if r["model"] == "global_popularity")
-    assert g["combined"] == round(w * 0.177 + (1 - w) * 0.0981, 5)
+    assert g["combined"] == round(0.6 * 0.177 + 0.25 * 0.0981 + 0.15 * 0.074, 5) and rows[0]["model"] == "global_popularity"
 
 
-@pytest.mark.parametrize("env", ["ENABLE_WEIGHTED_EVALUATION", "ENABLE_NDCG"])
-def test_weighted_falls_back_to_hit10(monkeypatch, env):
-    monkeypatch.setenv(env, "off")
-    rows, used, mode = flags.combined_scores(MODELS, 0.3)
-    assert used == 1.0 and mode.startswith("FALLBACK") and all(r["combined"] == r["Hit@10"] for r in rows)
+def test_weights_normalised_to_100():
+    _, used, _, _ = flags.combined_scores(MODELS, {"hit_at_10": 6, "ndcg_at_10": 2.5, "mrr_at_10": 1.5})
+    assert abs(sum(used.values()) - 1) < 1e-9 and used["hit_at_10"] == 0.6
 
 
-def test_missing_ndcg_falls_back():
-    rows, used, mode = flags.combined_scores({"a": {"hit_at_10": 0.1}, "b": {"hit_at_10": 0.2, "ndcg_at_10": 0.1}}, 0.5)
-    assert used == 1.0 and "unavailable" in mode and rows[0]["model"] == "b"
+def test_mrr_unavailable_redistributes_to_hit_and_ndcg(monkeypatch):
+    monkeypatch.setenv("ENABLE_MRR", "0")
+    rows, used, mode, fb = flags.combined_scores(MODELS)
+    assert used == {"hit_at_10": round(0.6 / 0.85, 4), "ndcg_at_10": round(0.25 / 0.85, 4)} and "MRR_AT_10_DISABLED" in mode
+
+
+def test_ndcg_unavailable_redistributes_to_hit_and_mrr():
+    m = {k: {kk: vv for kk, vv in v.items() if kk != "ndcg_at_10"} for k, v in MODELS.items()}
+    _, used, mode, fb = flags.combined_scores(m)
+    assert used == {"hit_at_10": 0.8, "mrr_at_10": 0.2} and fb == ["NDCG_AT_10_UNAVAILABLE:WEIGHT_REDISTRIBUTED"]
+
+
+def test_both_unavailable_hit_only(monkeypatch):
+    monkeypatch.setenv("ENABLE_MRR", "0"); monkeypatch.setenv("ENABLE_NDCG", "0")
+    rows, used, mode, fb = flags.combined_scores(MODELS)
+    assert used == {"hit_at_10": 1.0} and len(fb) == 2 and all(r["combined"] == r["Hit@10"] for r in rows)
+
+
+def test_weighting_disabled_hit_only(monkeypatch):
+    monkeypatch.setenv("ENABLE_WEIGHTED_EVALUATION", "off")
+    _, used, mode, fb = flags.combined_scores(MODELS, {"hit_at_10": 0, "ndcg_at_10": 50, "mrr_at_10": 50})
+    assert used == {"hit_at_10": 1.0} and fb == ["WEIGHTED_EVALUATION_DISABLED:HIT10_ONLY"]
+
+
 
 
 def test_bedrock_kill_switch_only_disables():
