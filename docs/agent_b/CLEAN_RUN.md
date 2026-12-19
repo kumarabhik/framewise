@@ -53,3 +53,25 @@ Copy method changed to be **faithful to Git**: `scratchpad/clean_repo2` contains
 | `run … --evaluate-only`, no `data/synthetic` | **3** (expected 3; was 0 before H8) | stderr: `RELEASE GATE: REGRESSION NOT RUN (exit 3) - NOT RUN: labelled regression fixture not found at data/synthetic …` |
 | same, fixture at `data/synthetic` | **0** | regression 24/24, 0 blocker/major/minor |
 | `--data-dir data_bad` (`frame_id` renamed) | **2** | schema error naming `frame_id` |
+
+---
+
+## Independent QA re-run (Agent B, 16:21–16:38 IST)
+
+Copies were built from `git ls-files -co --exclude-standard`, i.e. exactly what `git add -A` + push would contain, including the now-tracked `data/synthetic`. They used the same venv (re-pointed with `pip install -e`), provider off, temporary DBs only. `clean_repo4` = tree at 16:21 IST (108 files); `clean_repo5` = tree at 16:35 IST (111 files, including Agent A's uncommitted edits at that moment).
+
+| Copy | Command | Exit | Result |
+|---|---|---|---|
+| 5 | `python -m pytest -q` | **0** | **203 passed** (58.9 s) |
+| 5 | `python -m framewise run --data-dir data/synthetic --config config/fixture.yaml --evaluate-only` | **0** | hash `842b5bba5543c5b6`, validation; Hit@10 0.177 (attainable 0.1815, cold 0.178 / warm 0.1757, 0 violations); cases **24/24**, journeys **24/24**, 0 blockers; demo chain OK (20 s) |
+| 5 | same with `--data-dir <copy with frame_id → frame_code>` | **2** | schema error naming `frame_id` |
+| 4 | `python -m pytest -q` (defaults) | **0** | 198 passed |
+| 4 | `run … --data-dir <reshuffled copy of fixture purchases>` (new path, row order permuted) | **0** | identical Hit@10 0.177, 24/24 (order-invariant) |
+| 4 | `run …` with **all 10 optional flags = 0** | **1** | `RELEASE GATE: BLOCKERS PRESENT`, cases 19/24, journeys 10/24 (FINAL_REVIEW **F1**) |
+| 4 | all optional flags = 0 **except** `ENABLE_REGRET_SWAP=1` | **0** | 24/24, 0 blockers |
+| 4, 5 | only `ENABLE_REGRET_SWAP=0` | **1** | 19/24, 5 blockers: the single cause of F1 |
+| 4 | `demo …` with all optional flags = 0 | **0** | create_session OK, recommend OK, find_alternatives NO_MATCH (feature disabled), propose (alternative) BLOCK, poisoned out-of-band BLOCK; 0 pending requests (fails closed) |
+| 4 | `docs/agent_b/swap_off_probe.py` with `ENABLE_REGRET_SWAP=0` | 0 | top-10 try-on works; other owner, forged digest, double consume and out-of-band all denied; exactly 1 action row |
+| 4 | `python -m pytest -q` with all optional flags exported as 0 | **1** | 23 failed / 175 passed: tests not hermetic to `ENABLE_*` (FINAL_REVIEW **F5**) |
+
+**Reproducibility verdict:** the default configuration is reproducible from a clean push-list copy (green gate, 203 tests). Turning off the "optional" Regret Swap is not a clean degrade for the **gate** (F1), although the app itself degrades safely.

@@ -238,8 +238,9 @@ if S.get("ab"):
                          "price ₹": cat_.loc[f, "price_inr"],
                          **({"in your usual price range": "✓" if soft["low"] <= float(cat_.loc[f, "price_inr"]) <= soft["high"] else ""}
                             if (soft := ar.get("soft_spending_range")) else {}),
-                         **({"score": fb[f]["score"], "from history": fb[f]["base"], "from your clicks/likes": fb[f]["affinity"],
-                             "because you engaged with": ", ".join(fb[f]["because"])} if f in fb else {})}
+                         **({"score": fb[f]["score"], "popularity": fb[f].get("pop"), "your history": fb[f].get("history", "—"),
+                             "this session": fb[f].get("session", "—")} if f in fb else {}),
+                         "why recommended": " · ".join((ar.get("reasons") or {}).get(f, []))}
                         for i, f in enumerate(ar["frame_ids"])]
                 st.dataframe(pd.DataFrame(rows), hide_index=True, width="stretch")
                 if ar["variant"] == "B":
@@ -247,16 +248,33 @@ if S.get("ab"):
                         r_ = ar["soft_spending_range"]
                         st.caption(f"Order: frames in your usual price range (₹{r_['low']:,.0f}–₹{r_['high']:,.0f}, from "
                                    f"{r_['n']} earlier purchases) come first, then by score. This only reorders; nothing is filtered out.")
-                    st.caption(f"{ar.get('engagement_events', 0)} click/like/shortlist event(s) used. Score = 65% history order + "
-                               "35% match with what you engaged with (like 3, shortlist 2, click 1). Weights are demo choices, "
-                               "not learned from real traffic.")
+                    st.caption(f"{ar.get('engagement_events', 0)} like/dislike/click/shortlist event(s) this session. Score = 60% popularity "
+                               "+ 25% your past purchases + 15% this session's likes (+) and dislikes (−); missing parts are "
+                               "re-weighted. Demo weights, not learned from real traffic.")
                 pick = st.selectbox("Frame", ar["frame_ids"], key="ab_pick")
-                c1, c2, c3 = st.columns(3)
-                for col, label, ev in ((c1, "👀 Click / view", "click"), (c2, "❤️ Like", "like"), (c3, "📌 Add to shortlist", "shortlist")):
+                c1, c2, c3, c4 = st.columns(4)
+                for col, label, ev in ((c1, "👀 Click / view", "click"), (c2, "❤️ Like", "like"), (c3, "👎 Dislike", "dislike"),
+                                       (c4, "📌 Add to shortlist", "shortlist")):
                     if col.button(label):
                         exp.log(actor, sid, ev, pick)
                         S["ab_rec"] = exp.recommend(actor, sid)  # arm B re-scores immediately; arm A is unchanged
                         st.rerun()
+                if ar.get("snapshot_id"):
+                    if st.button("Propose try-on for this frame (same guard as the main list)"):
+                        S["ab_prop"] = app.propose_try_on(actor, sid, pick, snapshot_id=ar["snapshot_id"])
+                    abp = S.get("ab_prop")
+                    if abp is not None:
+                        _show(abp)
+                        if abp.status.value == "OK":
+                            st.info(abp.data["summary"])
+                            if st.button("I confirm this A/B try-on request"):
+                                key = S.setdefault("idem", {}).setdefault(abp.data["proposal_id"], uuid.uuid4().hex)
+                                c = app.confirm_try_on(actor, sid, abp.data["proposal_id"], abp.data["confirmation_digest"],
+                                                       key, abp.data["revision"])
+                                _show(c, f"Done. Safety check: {c.data.get('guard_decision')}. Status: "
+                                         f"{str(c.data.get('action_status')).replace('_', ' ').lower()}")
+                                if c.status.value == "OK":
+                                    exp.log(actor, sid, "sandbox_confirmed", pick)
         if st.checkbox("Preview A vs B side by side (read-only explanation, NOT an A/B observation)"):
             g = app.models["global_popularity"].rank(sess["band"], "x").frame_ids
             b = exp._challenger().rank_for(sess.get("shopper_id") or actor, sess["band"]).frame_ids

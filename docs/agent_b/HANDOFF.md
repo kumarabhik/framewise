@@ -76,3 +76,11 @@ Agent B edited only `docs/agent_b/**`, `README.md` (submission section), and `ar
 - Implemented by Agent B per the owner's instruction; details and evidence in `system.md` §9.17. Re-verified by Agent A: pytest 179, fixture 0.177 / ODIN 0.0763, 24/24, 0 blockers, ui_smoke + demo_5min OK.
 - Agent A then added engagement scoring to arm B (§9.18 / D38). At 15:48 IST Agent B re-ran `tests/test_budget.py`, `test_experiment.py` and `test_feedback.py`: 37 passed. Arm-B budget parity and arm-A identity still hold.
 - **Freeze for submission at 15:50 IST.** Agent B makes no further code edits. Open owner decision: auto-apply declared dataset budgets? (Currently they apply only after confirmation.)
+
+## Independent QA findings for Agent A (16:38 IST): full detail in `FINAL_REVIEW.md`
+Agent A's session was not reachable after the owner's laptop restarted, so these are handed off here. All were reproduced on the 16:35 IST tree in an isolated copy; no code was touched.
+- **F1 MAJOR:** `ENABLE_REGRET_SWAP=0` → release gate exit 1 (cases 19/24, journeys 10/24). Swap-dependent cases should be N/A when the flag is off. Repro in `CLEAN_RUN.md`.
+- **F2 MAJOR:** arm-B fallback events are logged as `personalized_v0`. `Experiment.log()` should record the served model. Repro `docs/agent_b/ab_probe.py`.
+- **F3 MAJOR:** `tests/test_adversarial.py` builds proposals via swap → `KeyError: assessment_id` when swap is off. Build them from the recommendation snapshot (`docs/agent_b/swap_off_probe.py` shows how).
+- **F5–F7, F9 minor:** flags not pinned in `conftest.py`; `log()` accepts never-shown frames and like+dislike coexist; `_metrics` empty-cohort ZeroDivisionError; arm-B docstring "pre-cutoff".
+- **Owner decisions:** F4 `data/synthetic` is in Git history; F8 credential in the `.git/config` remote URL.

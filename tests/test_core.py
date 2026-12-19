@@ -234,3 +234,37 @@ def test_regression_lifecycle_requires_human_approval(tmp_path):
         approve_regression(str(p), "", str(tmp_path))              # reviewer is mandatory
     dst = approve_regression(str(p), "Abhishek Kumar", str(tmp_path))
     assert [s["id"] for s in load_scripts(str(dst.parent))] == [dst.stem]
+
+
+def test_swap_checker_catches_one_eye_worsening(app, ds):
+    """Mutation: the generator claims a valid optical alternative (correct arithmetic for the WORSE-EYE-blind
+    max delta) for a same-lock frame whose edge is thicker for ONE eye at this shopper's PDs. Must be rejected
+    with EYE_WORSENS even though the other eye improves."""
+    from framewise.verify.swap import _sag
+    res, locks, rx = _demo_swap(app, ds)
+    cat = ds.catalog
+    o = cat.set_index("frame_id").loc["FW0001"]
+    n = app.cfg.optical.assumed_index
+    tol = app.cfg.optical.tolerance
+    same = cat[(cat.size_band == "medium") & (cat.frame_id != "FW0001") & cat.lens_width_mm.notna() & cat.bridge_mm.notna()]
+    for k, v in locks.items():
+        same = same[same[k] == v]
+    found = None
+    for f in same.itertuples():
+        for pd_od in [x / 2 for x in range(50, 80)]:
+            for pd_os in [x / 2 for x in range(50, 80)]:
+                ov = [_sag(rx["sph_od"], o.lens_width_mm, o.bridge_mm, pd_od, n), _sag(rx["sph_os"], o.lens_width_mm, o.bridge_mm, pd_os, n)]
+                cv = [_sag(rx["sph_od"], f.lens_width_mm, f.bridge_mm, pd_od, n), _sag(rx["sph_os"], f.lens_width_mm, f.bridge_mm, pd_os, n)]
+                if (cv[0] > ov[0] + tol) != (cv[1] > ov[1] + tol):
+                    found = (f.frame_id, pd_od, pd_os, max(ov) - max(cv))
+                    break
+            if found:
+                break
+        if found:
+            break
+    assert found, "fixture admits a same-lock frame that worsens exactly one eye"
+    fid, pd_od, pd_os, delta = found
+    bad = copy.deepcopy(res)
+    bad["alternatives"] = [{**res["alternatives"][0], "frame_id": fid, "delta_max_mm": round(delta, 6)}]
+    r = _check(app, bad, locks, {**rx, "pd_od_mm": pd_od, "pd_os_mm": pd_os})
+    assert not r.passed and any(x.startswith("EYE_WORSENS") for x in r.failures), r.failures

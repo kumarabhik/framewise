@@ -66,3 +66,6 @@ desktop.ini
 # ── AWS ──────────────────────────────────────────────────────────────────────
 .aws/
 response.json
+
+# local-only demo scripts
+docs/agent_b/LOOM_SCRIPT.md

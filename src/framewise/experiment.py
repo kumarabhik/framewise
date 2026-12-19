@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 from typing import Any, Optional
 
 EXPERIMENT_ID = "ab-personal-history-v0"
-EVENTS = {"impression", "click", "like", "preference_confirmed", "shortlist", "swap_requested", "alternative_accepted",
+EVENTS = {"impression", "click", "like", "dislike", "preference_confirmed", "shortlist", "swap_requested", "alternative_accepted",
           "original_kept", "proposal_created", "sandbox_confirmed", "session_completed", "session_abandoned"}
 DDL = """
 CREATE TABLE IF NOT EXISTS experiment_assignment (
@@ -66,6 +66,7 @@ class Experiment:
         if not s:
             return {"status": "BLOCK", "reasons": ["NOT_OWNER"]}
         v = self.assign(s["shopper_id"])
+        s = dict(s, session_id=sid)
         r = Restrictions(locks=s["locks"], exclusions={k: list(x) for k, x in s["exclusions"].items()},
                          budget_max=s["budget"])
         from framewise.flags import enabled
@@ -91,41 +92,90 @@ class Experiment:
             return {"status": "BLOCK", "reasons": ["VERIFIER_FAILED"] + chk.failures, "variant": v}
         for f in ids:
             self.log(actor, sid, "impression", f)
-        return {"status": "OK", "variant": v, "model": MODEL[v], "frame_ids": ids,
+        served = "global_popularity" if (v == "A" or fallback) else MODEL[v]
+        s["session_id"] = sid
+        try:
+            reasons = self._explain(s, r, ids, v if not fallback else "A", why, soft)
+        except Exception:  # noqa: BLE001  explanations are optional; never block a verified list
+            reasons = {}
+        snapshot_id = self._persist_snapshot(s, ids, served, chk, reasons)
+        return {"status": "OK", "variant": v, "model": MODEL[v], "frame_ids": ids, "snapshot_id": snapshot_id,
+                "reasons": reasons,
                 "underfill_reason": res.underfill_reason, "verifier": chk.model_dump(), "data_label": self.label,
                 "budget_max_applied": r.budget_max, "soft_spending_range": soft,
                 "feedback": why, "engagement_events": len(evs), "fallback": fallback,
                 "served_model": "global_popularity" if (v == "A" or fallback) else MODEL[v]}
 
     def _arm_b(self, actor, s, r):
-        """Arm B: personalised pool -> own-engagement rerank -> soft price order. May raise; caller falls back."""
+        """Arm B: 60% popularity + 25% past-purchase attributes + 15% live likes/dislikes (redistributed when
+        missing) over the same eligible set, then the soft price order. May raise; caller falls back."""
         from datetime import datetime
-        res = self._challenger().rank_for(s["shopper_id"], s["band"], r,
-                                              preferred_width_mm=s.get("preferred_width_mm"))
-        soft, ids, why = None, list(res.frame_ids), {}
-        if True:  # in-session engagement feedback (own clicks/likes/shortlists) over a 50-frame ELIGIBLE pool
-            from framewise.feedback import affinity, rerank
-            pool = self._challenger().rank_for(s["shopper_id"], s["band"], r, top_k=50,
-                                               preferred_width_mm=s.get("preferred_width_mm")).frame_ids
-            evs = [(e["event"], e["frame_id"]) for e in self.app.repo.all(
-                "SELECT event, frame_id FROM experiment_event WHERE experiment_id=? AND owner=? "
-                "AND event IN ('click','like','shortlist')", (self.eid, actor))]
-            cat = self.app.ds.catalog.set_index("frame_id")
-            attrs_of = cat.loc[[f for f in pool if f in cat.index], ["shape", "colour", "material", "frame_type"]].to_dict("index")
-            for _, f in evs:
-                if f in cat.index and f not in attrs_of:
-                    attrs_of[f] = cat.loc[f, ["shape", "colour", "material", "frame_type"]].to_dict()
-            aff = affinity(evs, attrs_of)
-            if aff:
-                ids, why = rerank(list(pool), attrs_of, aff, k=len(res.frame_ids) or 10)
-        if True:  # ONLY the personalised arm uses the inferred spending range: a stable reorder, never a filter
-            from framewise.budget import past_prices, soft_price_order, suggested_range
-            soft = suggested_range(past_prices(self.app.ds.purchases, self.app.ds.catalog, s["shopper_id"],
-                                               datetime.fromisoformat(s["created_at"])))
-            if soft:
-                price_of = self.app.ds.catalog.set_index("frame_id")["price_inr"].to_dict()
-                ids = soft_price_order(ids, price_of, soft)
+        from framewise.feedback import session_rank
+        chal = self._challenger()
+        evs = [(e["event"], e["frame_id"]) for e in self.app.repo.all(
+            "SELECT event, frame_id FROM experiment_event WHERE experiment_id=? AND owner=? AND session_id=? "
+            "AND event IN ('click','like','shortlist','dislike')", (self.eid, actor, s["session_id"]))]
+        cat = self.app.ds.catalog.set_index("frame_id")
+        attrs_of = cat[["shape", "colour", "material", "frame_type"]].to_dict("index")
+        ids, why, comps = session_rank(chal, s["shopper_id"], s["band"], r, evs, attrs_of,
+                                       top_k=self.app.cfg.scoring.top_k)
+        res = chal.rank_for(s["shopper_id"], s["band"], r, top_k=self.app.cfg.scoring.top_k)  # underfill reason
+        from framewise.budget import past_prices, soft_price_order, suggested_range
+        soft = suggested_range(past_prices(self.app.ds.purchases, self.app.ds.catalog, s["shopper_id"],
+                                           datetime.fromisoformat(s["created_at"])))
+        if soft:
+            price_of = cat["price_inr"].to_dict()
+            ids = soft_price_order(ids, price_of, soft)
+        for f in why:
+            why[f]["components"] = comps
         return res, ids, why, soft, evs
+
+    def _explain(self, s, r, ids, v, why, soft) -> dict[str, list[str]]:
+        """Deterministic reasons from real data only (no confidence scores)."""
+        from framewise.flags import enabled
+        if not enabled("ENABLE_EXPLANATIONS"):
+            return {}
+        cat = self.app.ds.catalog.set_index("frame_id")
+        hist = (self._challenger().hist_attrs.get(str(s["shopper_id"])) or {}) if v == "B" else {}
+        out = {}
+        for f in ids:
+            row = cat.loc[f]
+            rs = [f"In your frame size ({s['band']})"]
+            if r.budget_max:
+                rs.append(f"Rs {row['price_inr']:,.0f} is within your budget of Rs {r.budget_max:,.0f}")
+            if r.exclusions:
+                rs.append("Avoids what you excluded: " + "; ".join(f"{k} {', '.join(x)}" for k, x in r.exclusions.items()))
+            n = self.app.counts.get(f, 0)
+            rs.append(f"Bought {n} time(s) before by other shoppers" if n else "No past purchases (ranked after bought frames)")
+            if hist:
+                m = [f"{k}={row[k]}" for k in ("shape", "colour", "material", "frame_type") if hist.get(k, {}).get(row[k], 0) > 0]
+                if m:
+                    rs.append("Like frames you bought before: " + ", ".join(m))
+            w = why.get(f) or {}
+            if w.get("liked"):
+                rs.append("Shares what you liked this session: " + ", ".join(w["liked"]))
+            if w.get("disliked"):
+                rs.append("Note: shares what you disliked: " + ", ".join(w["disliked"]))
+            if soft and soft["low"] <= float(row["price_inr"]) <= soft["high"]:
+                rs.append(f"In your usual price range (Rs {soft['low']:,.0f}-{soft['high']:,.0f})")
+            out[f] = rs
+        return out
+
+    def _persist_snapshot(self, s, ids, model, chk, reasons) -> Optional[str]:
+        """Owner/session-scoped snapshot in the SAME table the guard already checks, so both arms reach try-on
+        through the unchanged guard (band, revision, offered-SKU and frame checks all still apply)."""
+        from framewise.flags import enabled
+        if not enabled("ENABLE_AB_ACTIONS") or not ids:
+            return None
+        from framewise.repository import dumps, new_id, now
+        snap_id = new_id("sn")
+        with self.app.repo.tx() as c:
+            self.app.repo.insert(c, "recommendation_snapshot", {
+                "snapshot_id": snap_id, "session_id": s["session_id"], "revision": s["revision"],
+                "catalog_version": self.app.catalog_version, "model": f"ab:{self.eid}:{model}",
+                "policy": self.app.cfg.size_policy.version or "", "band": s["band"], "frame_ids": dumps(ids),
+                "reasons": dumps(reasons), "verifier": dumps(chk.model_dump()), "created_at": now()})
+        return snap_id
 
     def log(self, actor: str, sid: str, event: str, frame_id: str = "") -> bool:
         if event not in EVENTS:

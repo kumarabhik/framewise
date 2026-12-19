@@ -38,3 +38,22 @@ G=$TEMP/hyg.git; git init -q --bare "$G"; git --git-dir="$G" --work-tree=. ls-fi
 | Eval reports in the push | Still excluded (H5, owner decision) |
 
 **Overall: push-ready from a hygiene standpoint.** The push itself still needs explicit owner authorisation. This scan emulates `.gitignore` only. Re-check `git status` and the staged file list in the real repo right before pushing.
+
+---
+
+## Git-era scan (16:20–16:40 IST): the repo now exists, with 4 commits on `main` tracking `origin/main`
+
+Method: `git ls-files -co --exclude-standard` (tracked + untracked-not-ignored = what `git add -A` would include), plus a full-history scan with `git log --all -p` and `git log --all --name-only`. Read-only: no commit, reset or push by Agent B.
+
+| Category | Verdict | Evidence |
+|---|---|---|
+| Keys/tokens in the working tree (AWS AKIA/ASIA, GitLab `glpat-`, `sk-`, private keys, assigned secret values) | **PASS** | 0 hits over 108–111 files |
+| Keys/tokens in **history** (all commits, added lines) | **PASS** | 0 hits |
+| 12-digit account IDs | **PASS** | only the documented placeholder `123456789012` in tests |
+| `.env`, `*.sqlite3`, `*.zip`, `*.pem`, `artifacts/`, ODIN files in **history** | **PASS** | none ever committed |
+| ODIN rows / customer data | **PASS** | the only matches are a public PDF citation in the design doc and deny-list column names (`adapter.py:47`, `system.md` D4) |
+| **Organiser synthetic dataset committed** | **WARN → owner decision** | `data/synthetic/` (9 files, 4.0 MB, including `generate_data.py`, `purchases.csv`, `shoppers.csv`) is tracked (commit `db8d939`) and in GitLab history. It is synthetic (no real customers), and it is what makes a clone runnable (the regression fixture). But AGENTS §7 says "GitLab code only without secrets/event data". If the organisers count it as event data, deleting it now is **not enough**: it stays in history and would need a history rewrite plus a force push, which only the owner can authorise. |
+| Credential in the remote URL | **WARN (local only)** | `.git/config` remote `origin` has a username and credential embedded (`https://<user>:<REDACTED>@gitlab-visionhack…`). It is not pushed (`.git/` is never pushed), but it sits on disk in plain text and leaks if `.git/` is copied or zipped. Fix: switch to a credential helper (`git remote set-url origin https://gitlab-visionhack.lenskart.com/<ns>/framewise.git`) and rotate the token after the event. Never share a zip of the repo folder including `.git/`. |
+| Uncommitted work at scan time | NOTE | Agent A's in-progress edits (`experiment.py`, `feedback.py`, `flags.py`, `ui.py`, `tests/test_core.py`, `tests/test_experiment.py`) and Agent B's new docs are **not** on GitLab until the owner commits and pushes |
+
+**Overall: no secret or restricted-data leak in the working tree or the history.** Two owner decisions: keep `data/synthetic` in Git, and clean up the remote URL credential.

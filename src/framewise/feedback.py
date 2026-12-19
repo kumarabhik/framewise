@@ -55,3 +55,71 @@ def rerank(pool: list[str], attrs_of: dict[str, dict[str, Any]], aff: dict[str, 
     top = rows[:k]
     return [r[2] for r in top], {r[2]: {"base": round(r[3], 4), "affinity": round(r[4], 4),
                                         "score": round(-r[0], 4), "because": r[5]} for r in top}
+
+
+# ---------------------------------------------------------------- live adaptive scoring (arm B, experimental)
+SESSION_WEIGHTS = {"pop": 0.60, "history": 0.25, "session": 0.15}
+SIGN = {"like": 1.0, "shortlist": 1.0, "click": 0.5, "dislike": -1.0}
+
+
+def session_signal(events, attrs_of, cand_ids):
+    """Per-candidate session score in [0,1] from explicit likes(+)/dislikes(-) on this session's frames.
+    0.5 = neutral. None when there is no usable feedback (weight is then redistributed)."""
+    acc: dict[str, dict[str, float]] = {a: defaultdict(float) for a in ATTRS}
+    used = 0
+    for ev, fid in events:
+        s = SIGN.get(ev)
+        if s is None or fid not in attrs_of:
+            continue
+        used += 1
+        for a in ATTRS:
+            v = attrs_of[fid].get(a)
+            if isinstance(v, str):
+                acc[a][v] += s
+    if used == 0:
+        return None, {}
+    scale = {a: max((abs(x) for x in acc[a].values()), default=0.0) or 1.0 for a in ATTRS}
+    out, why = [], {}
+    for f in cand_ids:
+        parts, pos, neg = [], [], []
+        for a in ATTRS:
+            v = attrs_of.get(f, {}).get(a)
+            x = acc[a].get(v, 0.0) / scale[a] if isinstance(v, str) else 0.0
+            parts.append(x)
+            if x > 0:
+                pos.append(f"{a}={v}")
+            elif x < 0:
+                neg.append(f"{a}={v}")
+        out.append((sum(parts) / len(ATTRS) + 1) / 2)
+        why[f] = {"liked": pos, "disliked": neg}
+    return out, why
+
+
+def session_rank(ranker, shopper_id, band, restrictions, events, attrs_of, top_k=10, weights=None,
+                 preferred_width_mm=None):
+    """60% popularity + 25% the shopper's past-purchase attributes + 15% live session feedback over the SAME
+    eligible set (hard constraints applied first). Missing components are redistributed. No training."""
+    import numpy as np
+    w = dict(weights or SESSION_WEIGHTS)
+    m = ranker.eligible_mask(band, restrictions)
+    cand = np.flatnonzero(m)
+    if len(cand) == 0:
+        return [], {}, sorted(w)
+    p = ranker.p0[cand]
+    comps = {"pop": p / p.max() if p.max() > 0 else np.zeros(len(cand))}
+    h = ranker._history(shopper_id, cand)
+    if h is not None:
+        comps["history"] = h
+    ids = [str(x) for x in ranker.ids[cand]]
+    from framewise.flags import enabled
+    sv, swhy = session_signal(events, attrs_of, ids) if enabled("ENABLE_LIVE_FEEDBACK") else (None, {})
+    if sv is not None:
+        comps["session"] = np.asarray(sv)
+    wsum = sum(w[c] for c in comps)
+    score = sum(w[c] / wsum * v for c, v in comps.items())
+    order = np.lexsort((ranker.id_rank[cand], -score))[:top_k]
+    top = [ids[i] for i in order]
+    detail = {ids[i]: {"score": round(float(score[i]), 4),
+                       **{f"{c}": round(float(v[i]), 4) for c, v in comps.items()},
+                       **(swhy.get(ids[i]) or {})} for i in order}
+    return top, detail, sorted(comps)

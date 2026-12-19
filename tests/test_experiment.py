@@ -94,3 +94,66 @@ def test_arm_a_ignores_engagement_and_other_owners_events_ignored(app):
         e.log(a_user, sa, "like", f)
     assert e.recommend(a_user, sa)["frame_ids"] == a0  # arm A: no feedback
     assert e.recommend(b_user, sb)["frame_ids"] == b0  # A's likes never leak into B's scores
+
+
+def test_both_arms_reach_try_on_through_unchanged_guard(app):
+    e = Experiment(app)
+    for arm in ("A", "B"):
+        s = _shopper_in(e, arm)
+        sid = app.create_session(s, s).data["session_id"]
+        r = e.recommend(s, sid)
+        assert r["snapshot_id"] and r["verifier"]["passed"]
+        f = r["frame_ids"][0]
+        p = app.propose_try_on(s, sid, f, snapshot_id=r["snapshot_id"])
+        assert p.status.value == "OK", (arm, p.reasons)
+        c = app.confirm_try_on(s, sid, p.data["proposal_id"], p.data["confirmation_digest"], f"k-{arm}", p.data["revision"])
+        assert c.data.get("guard_decision") == "ALLOW"
+        # poisoned: another owner cannot use this snapshot; out-of-list frame is not offered
+        other = _shopper_in(e, "A" if arm == "B" else "B")
+        osid = app.create_session(other, other).data["session_id"]
+        assert app.propose_try_on(other, osid, f, snapshot_id=r["snapshot_id"]).status.value == "BLOCK"
+        band = app.get_session(s, sid).data["band"]
+        not_offered = next(x for x in app.ds.catalog[app.ds.catalog.size_band == band].frame_id if x not in r["frame_ids"])
+        assert app.propose_try_on(s, sid, not_offered, snapshot_id=r["snapshot_id"]).reasons == ["SKU_NOT_OFFERED"]
+
+
+def test_ab_actions_flag_off_means_no_snapshot_and_guard_blocks(app, monkeypatch):
+    monkeypatch.setenv("ENABLE_AB_ACTIONS", "0")
+    e = Experiment(app)
+    s = _shopper_in(e, "B")
+    sid = app.create_session(s, s).data["session_id"]
+    r = e.recommend(s, sid)
+    assert r["snapshot_id"] is None
+    assert app.propose_try_on(s, sid, r["frame_ids"][0]).reasons == ["SKU_NOT_OFFERED"]
+
+
+def test_dislike_pushes_matching_frames_down_and_constraints_hold(app):
+    e = Experiment(app)
+    s = _shopper_in(e, "B")
+    sid = app.create_session(s, s).data["session_id"]
+    b = e.recommend(s, sid)
+    top = b["frame_ids"][0]
+    e.log(s, sid, "dislike", top)
+    after = e.recommend(s, sid)
+    assert after["verifier"]["passed"] and len(set(after["frame_ids"])) == len(after["frame_ids"])
+    fb = after["feedback"]
+    if top in fb:  # still shown (15% weight + soft price order) but its score fell and the reason says so
+        assert fb[top]["session"] < 0.5 and fb[top]["score"] < b["feedback"][top]["score"]
+        assert any("disliked" in x for x in after["reasons"][top])
+    assert all(fb[f]["session"] <= 0.5 or f not in fb for f in fb if fb[f].get("disliked"))
+
+
+def test_explanations_are_factual(app):
+    e = Experiment(app)
+    s = _shopper_in(e, "B")
+    sid = app.create_session(s, s).data["session_id"]
+    app.update_preferences(s, sid, {"kind": "budget", "value": 2000}, app.get_session(s, sid).data["revision"], True)
+    r = e.recommend(s, sid)
+    cat = app.ds.catalog.set_index("frame_id")
+    band = app.get_session(s, sid).data["band"]
+    for f, rs in r["reasons"].items():
+        assert rs[0] == f"In your frame size ({band})"
+        assert any(x.startswith(f"Rs {cat.loc[f, 'price_inr']:,.0f} is within your budget of Rs 2,000") for x in rs)
+        n = app.counts.get(f, 0)
+        assert any((f"Bought {n} time(s)" in x) if n else ("No past purchases" in x) for x in rs)
+        assert not any("confidence" in x.lower() or "%" in x for x in rs)

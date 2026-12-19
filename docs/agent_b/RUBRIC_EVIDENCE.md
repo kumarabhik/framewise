@@ -36,3 +36,19 @@
 - A cross-session memory demo.
 - An official Bedrock rate citation.
 - Proof on a genuinely new dataset.
+
+---
+
+## Agent B independent QA update (16:38 IST): all five parameters, evidence re-checked
+
+Official descriptors are still not supplied, so the levels remain **self-assessed and UNVERIFIED**. "Re-verified" = Agent B re-ran or recomputed it in an isolated copy (`FINAL_REVIEW.md`, `CLEAN_RUN.md`, `METRICS_VERIFICATION.md`).
+
+| Parameter (weight) | New or re-verified evidence | Weakness found | Provisional (not official) |
+|---|---|---|---|
+| **JTBD ×5** | Re-verified: clean push-list copy → gate exit 0, 24/24 cases + 24/24 journeys, 0 blockers; pytest 203 (16:35 tree). Returning-shopper budget (declared → confirm → persists across sessions) closes the earlier "cross-session" gap (`tests/test_budget.py`, `ui_budget_smoke.py`). | Labels builder-written; no genuinely new dataset; gate red if swap disabled (F1) | L3 solid, partial L4 |
+| **Skills / context ×4** | Typed skills unchanged. Durable cross-session context now evidenced (budget events, owner-scoped, other tabs go stale). Messy text → typed plan, live 18/19 provider successes. | The LLM maps text to ops but does not select skills (by design) | L3, L4 likely |
+| **Verification / evals ×4** | Hit@10, NDCG@10, MRR@10 independently recomputed: 12/12 exact. Weighted score re-derived. Held-out fractions re-checked. Leakage assertions re-run. One-eye-worsening mutation test now exists (`test_core.py:239`). Mutation checks on the budget fix caught both mutations. | Guard tests coupled to the swap path (F3); tests not hermetic to flags (F5); empty-cohort crash (F7) | L3 solid, L4 likely |
+| **Actions / guard / HITL ×4** | Re-verified with swap **off** (independent probe): cross-owner, forged digest, double consume, out-of-band all denied; exactly 1 action row; the flags-off demo fails closed. With swap on, the demo shows 6/6 denied. | A/B events misattribute the served model on fallback (F2); feedback accepts never-shown frames (F6, own-session only) | L3 solid, L4 likely |
+| **Latency / economics ×3** | Re-verified arithmetic: $0.00814–0.00953 per LLM call (measured tokens × estimated rate). E2E p95 272/356 ms measured; live Bedrock p95 4.3 s (n=20). | Rate not verified on the AWS page; no warm-up runs; no concurrency; caps unverified | L3 (estimate-based cost) |
+
+**Highest-value remaining items for grade (post-submission):** (1) F1 (feature-disabled cases → N/A) and F3 (guard tests independent of swap): they protect the "optional features" and "guard" claims. (2) F2 (A/B attribution). (3) An official Bedrock rate citation. (4) A run on genuinely new organiser data.
