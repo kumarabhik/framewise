@@ -148,6 +148,10 @@ def rank_eval(env: EvalEnv, split: str) -> dict[str, Any]:
         "global_popularity": GlobalPopularity(ds.catalog, cfg).fit(hist, ds.shoppers),
         "conditional_popularity": ConditionalPopularity(ds.catalog, cfg).fit(hist, ds.shoppers),
     }
+    if getattr(ds, "interactions", None) is not None:  # browsing strictly before the split start (past-only)
+        from framewise.rank.intent import IntentPopularity
+        models["intent_popularity"] = IntentPopularity(ds.catalog, cfg).fit(hist, ds.shoppers, ds.interactions,
+                                                                            ds.split_start(split))
     fit_ms = round((time.perf_counter() - t_fit) * 1000, 2)
     snap = CatalogSnapshot.from_dataframe(ds.catalog)
     hist_shoppers = set(hist["shopper_id"])
@@ -168,7 +172,8 @@ def rank_eval(env: EvalEnv, split: str) -> dict[str, Any]:
             band = ds.shopper_band(row.shopper_id)
             rxg = ds.shopper_rx_group(row.shopper_id)
             t0 = time.perf_counter()
-            res = model.rank(band, rxg, restrictions=None, allow_unbanded=unbanded)
+            res = (model.rank_for(row.shopper_id, band, None, allow_unbanded=unbanded) if name == "intent_popularity"
+                   else model.rank(band, rxg, restrictions=None, allow_unbanded=unbanded))
             lat.append((time.perf_counter() - t0) * 1000)
             ids = res.frame_ids
             if band is None and not unbanded:

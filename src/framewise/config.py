@@ -159,6 +159,12 @@ class ScoringCfg(_M):
     alpha_size: float = 20.0
     alpha_size_rx: float = 20.0
     rx_bins: list[RxBin] = Field(default_factory=list)
+    # intent_popularity (post-hackathon): prior browsing strictly before the cutoff. Settings frozen on the inner
+    # train holdout (last 20% of train), then checked once on validation (docs/DECISIONS.md, 20 Dec).
+    use_interactions: bool = False        # load view/try_on/add_to_cart rows (Track 2 adapter only)
+    intent_weights: dict[str, float] = Field(default_factory=lambda: {"view": 1.0, "try_on": 3.0, "add_to_cart": 5.0})
+    intent_half_life_days: float = 60.0
+    intent_gamma: float = 10.0
 
 
 class SwapCfg(_M):

@@ -85,6 +85,7 @@ class Dataset:
     quarantine: pd.DataFrame
     cfg: Config
     _band: dict[str, Optional[str]] = field(default_factory=dict, repr=False)
+    interactions: Optional[pd.DataFrame] = field(default=None, repr=False)  # browsing events, never purchases
     _rxg: dict[str, str] = field(default_factory=dict, repr=False)
 
     def __post_init__(self):
@@ -109,6 +110,10 @@ class Dataset:
 
     def split_purchases(self, split: str) -> pd.DataFrame:
         return self.purchases[self.purchases["split"] == split]
+
+    def split_start(self, split: str) -> pd.Timestamp:
+        """Earliest purchase time in `split` (splits are chronological with ties kept together)."""
+        return pd.to_datetime(self.split_purchases(split)["purchased_at"], utc=True).min()
 
     def history_before(self, split: str) -> pd.DataFrame:
         """Frozen pre-cutoff history: all earlier splits only (no validation/test label updates)."""
@@ -397,7 +402,28 @@ def _load_track2(d: Path, cfg: Config) -> Dataset:
                                    "budget": "absent; live user input only",
                                    "split": f"{cfg.split.method} {1 - cfg.split.validation_fraction - cfg.split.test_fraction:.0%}"
                                             f"/{cfg.split.validation_fraction:.0%}/{cfg.split.test_fraction:.0%}"}}
-    return _finalise(catalog, shoppers, purchases, cfg, files, q, extra)
+    ds = _finalise(catalog, shoppers, purchases, cfg, files, q, extra)
+    if cfg.scoring.use_interactions:
+        ds.interactions = load_track2_interactions(d, cfg)
+        ds.manifest["interactions"] = {"rows": int(len(ds.interactions)), "types": sorted(cfg.scoring.intent_weights),
+                                       "use": "prior browsing only; callers cut at the query cutoff"}
+    return ds
+
+
+def load_track2_interactions(d: Path, cfg: Config) -> pd.DataFrame:
+    """view / try_on / add_to_cart rows (never orders or returns) for intent_popularity. Only the 4 columns below
+    are read. Catalogue-unknown products are dropped. Callers must cut at their own cutoff (past-only)."""
+    import pyarrow.parquet as pq
+    if (d / "public").is_dir():
+        d = d / "public"
+    cols, ren = _parquet_columns(d / "events.parquet", ["ts", "shopper_id", "event_type", "product_id"], [], cfg)
+    et = next(src for src, dst in ren.items() if dst == "event_type")
+    ev = pq.read_table(d / "events.parquet", columns=cols,
+                       filters=[(et, "in", sorted(cfg.scoring.intent_weights))]).to_pandas().rename(columns=ren)
+    return pd.DataFrame({"shopper_id": ev["shopper_id"].astype(str).astype("category"),
+                         "frame_id": ev["product_id"].astype(str).astype("category"),
+                         "event_type": ev["event_type"].astype("category"),
+                         "ts": pd.to_datetime(ev["ts"], utc=True)})
 
 
 def load_dataset(data_dir: str | Path, cfg: Config) -> Dataset:

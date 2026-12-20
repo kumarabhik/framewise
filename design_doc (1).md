@@ -424,6 +424,20 @@ Groups are reported only with support ≥ 5, with no shopper or frame ids. Label
 - **ALS:** every candidate fails the promotion gate. The Track 2 blend is +0.57 pp [+0.33, +0.77] overall and +1.46 pp warm; a warm-only gate needs an owner decision.
 - **Rule:** the champion stays conditional popularity under the §5.4 gate.
 
+### 16.7b Stronger Engine A on Track 2: `intent_popularity` (promoted 20 Dec)
+
+`score(i|u) = log p0(i) + γ·log(1 + Σ_e w(type_e)·0.5^(age_e/60 d))` over u's own view / try-on / add-to-cart events strictly before the cutoff (w = 1 / 3 / 5, γ = 10). Orders and returns are excluded.
+
+- **Eligibility:** applied first and unchanged, and every list is verified. A shopper with no browsing gets the popularity list exactly.
+- **Settings:** frozen on an inner train holdout (last 20% of train by time), then checked once on validation.
+- **Results (Hit@10):**
+  - Validation: 0.0594 → 0.0872 (+2.78 pp, CI [+2.55, +3.04]). All §5.4 gate checks pass.
+  - Single final test: 0.0595 → 0.0898 (+3.03 pp).
+- **Odin and fixture:** they keep popularity. They have no browsing data, and Odin sits within 0.4 pp of a non-personal oracle (0.0763 vs 0.0802).
+- **Live:** "You looked at this frame before" is shown as the reason.
+- **Audit (Lane B):** no leak under event and label scrambles. With a 30-day embargo the gain is still +1.35 pp. The synthetic generator places a browse of the same frame just before almost every order, so only a fixed split-start cutoff is a valid evaluation.
+- **Limits:** synthetic shoppers on real catalogue facts, so this is not real-world uplift. This is not the organiser's metric, and the frozen Track 2 submission is untouched.
+
 ### 16.8 Provider and runtime
 
 - **Planner:** the typed planner can use Groq (`openai/gpt-oss-120b`) for ambiguous search text only.

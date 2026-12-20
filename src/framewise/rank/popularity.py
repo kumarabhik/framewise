@@ -74,13 +74,16 @@ class _Base:
 
     def rank(self, band: Optional[str], rx: str, restrictions: Optional[Restrictions] = None,
              allow_unbanded: bool = False, top_k: Optional[int] = None) -> RankResult:
+        return self._rank_with(lambda: self.scores(band, rx), band, restrictions, allow_unbanded, top_k)
+
+    def _rank_with(self, score_fn, band, restrictions, allow_unbanded, top_k) -> RankResult:
         k = top_k or self.cfg.scoring.top_k
         m = self.eligible_mask(band, restrictions, allow_unbanded)
         n_el = int(m.sum())
         if n_el == 0:
             reason = "SIZE_BAND_UNKNOWN" if band is None and not allow_unbanded else "NO_ELIGIBLE_ITEMS"
             return RankResult([], [], 0, reason, self.name)
-        s = self.scores(band, rx)
+        s = score_fn()
         cand = np.flatnonzero(m)
         order = np.lexsort((self.id_rank[cand], -s[cand]))[:k]
         top = cand[order]

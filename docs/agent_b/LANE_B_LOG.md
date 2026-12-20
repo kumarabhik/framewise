@@ -203,3 +203,17 @@ Each entry: date (IST), change, evidence, consequence, acceptance, owner. Owner 
 - Findings sent to LANE A: no DB CHECK on stage/issue/liked/reason; no DB "one live observation per frame"; REDEEMED without a redeemer is allowed; the rate limit is per associate id only; lost races count toward the lockout.
 - Details: docs/agent_b/HANDOFF_ATTACKS.md.
 - Rerun after LANE A's handoff hardening: the xfails were flipped to plain tests, and global-cap tests were added (trips at 50 across rotating ids, lifts at 16 min, 49 doesn't trip). Attack suite 54 passed; full pytest 677 passed.
+
+## N4: intent_popularity leakage and robustness audit (20 Dec 2026)
+
+- New files: `src/framewise/evals/intent_audit.py`, `tests/test_intent_audit.py` (9 pass), `docs/agent_b/INTENT_AUDIT.md`. No LANE A file was edited.
+- Track 2 run, one part per process (the first single-process run was stopped by the host for low memory; scrambled logs are now built one at a time). Reports, aggregates only and gitignored: `artifacts/agent_b/intent_audit_track2_*_20261220T09*.json`.
+- Event scramble (delete / permute / inject at and after the cutoff): 0 of 25,476 validation lists changed and 0 of 10,000 sampled test lists. Label scramble (permute and resample): 0 changed.
+- Cart exactly at the cutoff: 0 changed. The same cart 1 s earlier changed every list (positive control).
+- Leak probe: 887 gained hits, all with the target browsed before the cutoff; 4 depend on a browse ≤ 1 h before the cutoff. Embargo 1 h / 24 h / 7 d / 30 d leaves +2.77 / +2.54 / +1.55 / +1.35 pp.
+- Generator funnel: 95.7% of orders have a browse of the same frame ≤ 1 h before the order. Never evaluate with a per-order cutoff.
+- Robustness, report only: γ 3 / 30 gave +2.12 / +2.72 pp; half-life 14 / 120 d gave +1.88 / +2.79 pp. All clear the gate; no re-selection.
+- Fairness: not-browsed lists match the champion's in 10,561 of 10,561 rows.
+- Mutants caught: no cutoff, `<=`, history reading future labels (resample only), non-browsers touched.
+- Audit bugs I found and fixed: (1) the test-split label scramble wrongly included validation purchases, which are legitimate history; (2) a permutation keeps purchase counts, so a resample variant was added.
+- No test Hit@10 computed; no test label read. Full pytest: 694 passed (277 s).

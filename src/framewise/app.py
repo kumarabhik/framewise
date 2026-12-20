@@ -41,6 +41,15 @@ class Framewise:
         }
         self.champion = cfg.scoring.champion
         self.model_status = "OK"
+        if self.champion == "intent_popularity":
+            if getattr(dataset, "interactions", None) is not None:
+                from framewise.rank.intent import IntentPopularity
+                # live: every stored browsing event is in the past relative to now, so no cutoff is applied
+                self.models["intent_popularity"] = IntentPopularity(dataset.catalog, cfg).fit(
+                    dataset.purchases, dataset.shoppers, dataset.interactions)
+            else:  # no browsing data loaded -> verified popularity, disclosed in versions + trace
+                self.model_status = "INTENT_DATA_UNAVAILABLE_FALLBACK"
+                self.champion = "global_popularity"
         if self.champion == "lightgbm":
             try:  # model timeout/failure/corruption -> verified popularity baseline, disclosed in versions + trace
                 import lightgbm as lgb
@@ -179,7 +188,7 @@ class Framewise:
             for name in chain:
                 with tr.step("rank", model=name) as st:
                     m = self.models[name]
-                    res = (m.rank_for(s["shopper_id"], s["band"], r) if name == "lightgbm"
+                    res = (m.rank_for(s["shopper_id"], s["band"], r) if name in ("lightgbm", "intent_popularity")
                            else m.rank(s["band"], rxg, r))
                     st.out = {"n": len(res.frame_ids), "eligible": res.eligible_count, "underfill": res.underfill_reason}
                 with tr.step("verify_top10") as st:
@@ -195,8 +204,10 @@ class Framewise:
             if not res.frame_ids:
                 return self._done(tr, Status.NO_MATCH, {"frame_ids": [], "verifier": chk.model_dump(),
                                                         "underfill_reason": res.underfill_reason}, [res.underfill_reason or "NO_ELIGIBLE_ITEMS"])
-            reasons = {f: [f"{self.counts.get(f, 0)} past purchases in catalogue history (popularity rank)",
-                           f"Matches your size band: {s['band']}" + ("; meets your active filters" if (r.locks or r.exclusions or r.allows or r.budget_max) else "")]
+            seen = self.models[used].browsed(s["shopper_id"]) if used == "intent_popularity" else set()
+            reasons = {f: ([f"You looked at this frame before (your earlier views, try-ons or cart)"] if f in seen else [])
+                       + [f"{self.counts.get(f, 0)} past purchases in catalogue history (popularity rank)",
+                          f"Matches your size band: {s['band']}" + ("; meets your active filters" if (r.locks or r.exclusions or r.allows or r.budget_max) else "")]
                        for f in res.frame_ids}
             snap_id = new_id("sn")
             with tr.step("persist_snapshot") as st, self.repo.tx() as c:

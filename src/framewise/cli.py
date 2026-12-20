@@ -223,6 +223,24 @@ def _cmd_train(args: argparse.Namespace) -> int:
     return 0
 
 
+def _cmd_intent(args: argparse.Namespace) -> int:
+    """intent_popularity vs champion under the design gate. Validation by default; --final-test is the single
+    held-out report after promotion (never a tuning step)."""
+    from framewise.evals.intent_tournament import run_intent_tournament
+    cfg, ds = _load_ds(args)
+    if ds is None:
+        return 2
+    r = run_intent_tournament(ds, cfg, split="test" if args.final_test else "validation")
+    for n, m in r["models"].items():
+        print(f"  {n:20s} Hit@10={m['hit_at_10']} browsed={m['browsed']} not_browsed={m['not_browsed']} "
+              f"viol={m['violations']} p95={m['latency_ms']['p95']}ms")
+    b = r["bootstrap_vs_champion"]
+    print(f"  split={r['split']} browsed_share={r['browsed_share']} delta {b['delta']:+.4f} "
+          f"CI95 [{b['ci95'][0]:+.4f}, {b['ci95'][1]:+.4f}] gate={r['gate']}")
+    print(f"  DECISION: {r['decision']} | report {r['report_path']}")
+    return 0
+
+
 def _cmd_bench(args: argparse.Namespace) -> int:
     from framewise.config import load_config
     from framewise.data.adapter import load_dataset
@@ -286,6 +304,11 @@ def _add_core(sub: Any) -> None:
     t.add_argument("--out", default="artifacts/models")
     t.add_argument("--variant", default="v2_uniform_fixed150", choices=["v1", "v2_uniform_fixed150"])
     t.set_defaults(func=_cmd_train)
+    it = sub.add_parser("intent", help="intent_popularity (prior browsing) vs champion under the promotion gate")
+    it.add_argument("--data-dir", default=DEFAULT_DATA)
+    it.add_argument("--config", default=DEFAULT_CONFIG)
+    it.add_argument("--final-test", action="store_true", help="single final held-out run after promotion")
+    it.set_defaults(func=_cmd_intent)
     j = sub.add_parser("journey", help="run journey script file/dir; --save-regression stores failures for review")
     j.add_argument("path")
     j.add_argument("--data-dir", default=DEFAULT_DATA)

@@ -27,3 +27,9 @@ size_policy:
   # window instead; exact-band matching is stricter in some cases and looser in others (see LANE_B_LOG B2).
   shopper_band_source: dataset
   face_width_bands: null      # never infer a band from face width here: the dataset already supplies it
+
+scoring:
+  use_interactions: true      # load prior browsing (view / try_on / add_to_cart) for intent_popularity
+  # Promoted 20 Dec 2026 on the design §5.4 gate (validation Hit@10 0.0594 -> 0.0872, delta +2.78 pp, CI95
+  # [+2.55, +3.04], 0 violations, cold delta 0). Report: artifacts/eval/intent_tournament_track2_validation_*.json
+  champion: intent_popularity

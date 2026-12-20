@@ -367,3 +367,49 @@
   - `tests/test_handoff_attacks.py`: 54 passed.
   - Lane A re-ran both handoff files: 73 passed.
   - Full suite 677 passed and 0 xfailed (Lane B's run, 291 s).
+
+## 2026-12-20 — Promote `intent_popularity` (prior browsing) as the Track 2 champion
+
+- **Proposed change:** the owner asked for stronger recommendations. Engine A on Track 2 adds the shopper's own prior browsing (view, try-on, add-to-cart) to smoothed popularity:
+  - `score = log p0(i) + γ·log(1 + Σ w_type·0.5^(age/60 d))`, with weights view 1, try-on 3, cart 5 and γ = 10.
+  - Orders and returns are never intent signals.
+  - Only events strictly before the cutoff count (offline: the split start; live: now).
+  - Eligibility (band, locks, allows, exclusions, budget) still comes first, and the verifier still checks every list.
+  - Shoppers with no browsing get the popularity list exactly.
+  - Files: `rank/intent.py`, `evals/intent_tournament.py`, `framewise intent`, the adapter's `load_track2_interactions` (4 columns only; demographic columns are still never read), the `config/track2_app.yaml` champion, and the runner leaderboard.
+- **Why not Odin or the fixture (measured, before building):**
+  - **Odin:** popularity 0.0763 against a non-personal oracle of 0.0802 that cheats with validation labels, so at most 0.4 pp is available. Personal signals were weak or negative on the inner holdout:
+    - face-shape segment: +0.2 pp
+    - gender history: worse
+    - shape/colour history: worse
+    - family: no signal; `family_id` is mostly empty, and an apparent 42% repeat rate was missing values matching
+  - **Fixture:** width closeness and owned-frame tweaks are within noise.
+- **Selection protocol:**
+  - Settings were chosen on an inner holdout: the last 20% of train by time, with history from the first 80% (inner Hit@10 0.0627 → 0.0842).
+  - They were frozen, then checked once on validation.
+  - The test split was read once after promotion, only to report.
+- **Evidence (Track 2, `artifacts/eval/intent_tournament_track2_*`):**
+
+  | Split | Popularity | intent_popularity | Δ [95% CI] | Notes |
+  |---|---|---|---|---|
+  | Validation | 0.0594 | 0.0872 | +2.78 pp [+2.55, +3.04] | 21,787 shopper clusters; browsed share 58.6% (0.0622 → 0.1097); not browsed unchanged 0.0555 |
+  | Test, final report only | 0.0595 | 0.0898 | +3.03 pp [+2.77, +3.29] | — |
+
+  - Gate: all 5 checks passed, with 0 violations and p95 0.48 ms.
+  - App release eval on Track 2 with the new champion: 24/24 regressions, 24/24 journeys, 0 blockers, demo flow OK.
+  - Leaderboard: intent 0.0872, attainable-in-band 0.1842 (vs 0.1254).
+  - `tests/test_intent.py`: 8 pass. Full suite: 685 passed.
+- **Consequences and limits:**
+  - Odin and fixture champions are unchanged: they have no browsing data, and the app falls back to popularity with `INTENT_DATA_UNAVAILABLE_FALLBACK` if intent is configured without data.
+  - Track 2 is synthetic shoppers on real catalogue facts, so this is not a claim of real-world uplift.
+  - The app metric is exact-band Hit@10, not the organiser's metric. The frozen Track 2 submission file is untouched.
+  - **Lane B N4 independent audit (`docs/agent_b/INTENT_AUDIT.md`, 9 tests): no leak.**
+    - Events deleted, permuted or injected at or after the cutoff: 0 of 25,476 validation lists changed (0 of 10,000 sampled test lists).
+    - Label permutation and resampling: 0 changed.
+    - A cart injected exactly at the cutoff: 0 changed. The positive control 1 s earlier changed 25,476 of 25,476.
+    - 4 mutants caught.
+    - Gain with an embargo before the cutoff of 1 h / 24 h / 7 d / 30 d: +2.77 / +2.54 / +1.55 / +1.35 pp. The median gap from last browse to cutoff is 28 days.
+    - Robustness (report only, no re-selection): γ 3 / 30 gives +2.12 / +2.72 pp; half-life 14 / 120 d gives +1.88 / +2.79 pp.
+  - **Generator property to respect:** 95.7% of validation orders have a browse of the same frame within 1 h before the order. A per-order or rolling-cutoff evaluation would be inflated. Only the fixed split-start cutoff is valid, and no per-order-cutoff Hit@10 may be quoted. The live app uses all past events, which is legitimate, but live hit rates on this synthetic data would look better than the offline number for this reason.
+  - The validation report was regenerated under the current config hash `2ac1512b3a86c8c0` (the earlier report predates the champion line). The result is identical: 0.0872, CI [+2.55, +3.04].
+- **Owner:** Abhishek Kumar (review pending).
