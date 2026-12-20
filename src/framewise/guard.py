@@ -12,7 +12,7 @@ import json
 import math
 import sqlite3
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Optional
 
 from framewise.schemas import LOCK_KEYS, GuardDecision
@@ -498,7 +498,7 @@ def handoff_revoke_check(c, actor: str, handoff_id: str) -> Verdict:
 def handoff_redeem_check(c, associate: str, code: str) -> Verdict:
     if not _is_associate(associate):
         return _block("NOT_STORE_ASSOCIATE")
-    since = (datetime.now(timezone.utc) - __import__("datetime").timedelta(minutes=HANDOFF_TTL_MIN)).isoformat()
+    since = (datetime.now(timezone.utc) - timedelta(minutes=HANDOFF_TTL_MIN)).isoformat()
     fails = c.execute("SELECT COUNT(*) FROM guard_decision WHERE owner=? AND action_kind='handoff_redeem' "
                       "AND decision='BLOCK' AND created_at>=?", (associate, since)).fetchone()[0]
     if fails >= REDEEM_FAIL_LIMIT:
@@ -535,7 +535,6 @@ def handoff_observe_check(g: "Guard", c, associate: str, o: dict[str, Any]) -> V
     if prior:
         return (Verdict(GuardDecision.ALLOW, ["IDEMPOTENT_REPLAY"], {"replay": prior}) if prior["payload_digest"] == pd
                 else _block("IDEMPOTENCY_CONFLICT"))
-    from datetime import timedelta
     if datetime.fromisoformat(h["redeemed_at"]) + timedelta(hours=HANDOFF_OBSERVE_WINDOW_H) < datetime.now(timezone.utc):
         return _block("OBSERVATION_WINDOW_CLOSED")
     r: list[str] = []
