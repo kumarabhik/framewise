@@ -33,6 +33,7 @@ export default function App() {
   const [open, setOpen] = useState(null);
   const [showSaved, setShowSaved] = useState(false);
   const [showStore, setShowStore] = useState(false);
+  const [home, setHome] = useState(false); // logo -> homepage; the shopping session is kept
   const [desk, setDesk] = useState(() => location.hash === "#store");
   useEffect(() => { const h = () => setDesk(location.hash === "#store"); addEventListener("hashchange", h); return () => removeEventListener("hashchange", h); }, []);
   const [traces, setTraces] = useState([]);
@@ -146,7 +147,9 @@ export default function App() {
   }, [result]);
 
   if (desk) return <StoreDesk onExit={() => { history.replaceState(null, "", location.pathname); setDesk(false); setActor(who); }} />;
-  if (!who) return <Welcome meta={meta} onPick={start} notice={notice} />;
+  if (!who || home) return <Welcome meta={meta} notice={notice} current={who}
+    onPick={(id) => { setHome(false); if (id !== who) start(id); }}
+    onResume={() => { setHome(false); window.scrollTo(0, 0); }} />;
 
   const nActive = sess ? Object.keys(sess.locks).length + Object.values(sess.exclusions).flat().length
     + Object.values(sess.allows || {}).flat().length + (sess.budget ? 1 : 0) : 0;
@@ -155,7 +158,7 @@ export default function App() {
     <div className="shell">
       <Ocean variant="page" />
       <TopBar who={who} onSearch={(q) => { setView("shop"); runSearch(q); }} busy={busy} traces={traces.length}
-        onTrace={() => setShowTrace(true)} wish={wish.size} onSaved={() => setShowSaved(true)} onHome={() => { setView("shop"); loadPicks(); }}
+        onTrace={() => setShowTrace(true)} wish={wish.size} onSaved={() => setShowSaved(true)} onHome={() => { setView("shop"); setHome(true); window.scrollTo(0, 0); }}
         view={view} onView={setView}
         onLogout={() => { setView("shop"); setWho(null); setSid(null); setSess(null); setResult(null); setTraces([]); }} />
       {view === "trends" ? <div className="page"><Trends /></div> : <>
@@ -245,7 +248,7 @@ function HeroFrames() {
   );
 }
 
-function Welcome({ meta, onPick, notice }) {
+function Welcome({ meta, onPick, notice, current, onResume }) {
   const [list, setList] = useState([]);
   const [peek, setPeek] = useState(null);
   useEffect(() => { api.shoppers().then((r) => Array.isArray(r) && setList(r)); }, []);
@@ -263,8 +266,9 @@ function Welcome({ meta, onPick, notice }) {
             <h1>Glasses that fit, ranked by what people actually buy.</h1>
             <p>Every list is limited to your frame size. Tap to filter, describe a style in your own words, and turn any frame around in 3D before you ask to try it on.</p>
             <div className="row">
-              <a className="btn on-blue" href="#shoppers">Choose a demo shopper</a>
-              <button className="btn ghost on-blue" onClick={guest}>Continue as guest</button>
+              {current && <button className="btn on-blue" onClick={onResume}>Continue as {current}</button>}
+              <a className={`btn ${current ? "ghost " : ""}on-blue`} href="#shoppers">{current ? "Switch shopper" : "Choose a demo shopper"}</a>
+              {!current && <button className="btn ghost on-blue" onClick={guest}>Continue as guest</button>}
             </div>
           </div>
           <HeroFrames />
