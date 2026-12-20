@@ -83,6 +83,30 @@ class ProposeIn(_Body):
     assessment_id: Optional[str] = None
 
 
+class HandoffIn(_Body):
+    frame_ids: list[str] = Field(min_length=1, max_length=3)
+    snapshot_id: Optional[str] = None
+    expected_revision: int
+    confirmed: bool = False
+    idempotency_key: str = Field(min_length=8, max_length=128)
+
+
+class RedeemIn(_Body):
+    code: str = Field(min_length=1, max_length=32)
+
+
+class ObserveIn(_Body):
+    event_id: str = Field(min_length=1, max_length=64)
+    offered_frame_id: str
+    outcome: str
+    scanned_frame_id: Optional[str] = None
+    substitution_reason: Optional[str] = None
+    stage: str = "not_recorded"
+    issue: str = "none"
+    liked: str = "unknown"
+    supersedes: Optional[str] = None
+
+
 class ConfirmIn(_Body):
     proposal_id: str
     confirmation_digest: str
@@ -276,6 +300,30 @@ def create_api(fw, images: Optional[dict] = None, trends: Optional[dict] = None)
     def confirm(sid: str, b: ConfirmIn, x_actor: Optional[str] = Header(None)):
         return out(fw.confirm_try_on(actor_of(x_actor), sid, b.proposal_id, b.confirmation_digest,
                                      b.idempotency_key, b.expected_revision))
+
+    # ---- Innovation 5: "Try these in store" (sandbox). Associates are synthetic "STORE-..." actors.
+    @api.post("/api/session/{sid}/handoff")
+    def handoff_create(sid: str, b: HandoffIn, x_actor: Optional[str] = Header(None)):
+        return out(fw.handoff_create(actor_of(x_actor), sid, b.frame_ids, b.snapshot_id, b.expected_revision,
+                                     b.confirmed, b.idempotency_key))
+
+    @api.get("/api/handoff/{hid}")
+    def handoff_status(hid: str, x_actor: Optional[str] = Header(None)):
+        return out(fw.handoff_status(actor_of(x_actor), hid))
+
+    @api.post("/api/handoff/{hid}/revoke")
+    def handoff_revoke(hid: str, x_actor: Optional[str] = Header(None)):
+        return out(fw.handoff_revoke(actor_of(x_actor), hid))
+
+    @api.post("/api/store/redeem")
+    def handoff_redeem(b: RedeemIn, x_actor: Optional[str] = Header(None)):
+        return out(fw.handoff_redeem(actor_of(x_actor), b.code))
+
+    @api.post("/api/store/handoff/{hid}/observe")
+    def handoff_observe(hid: str, b: ObserveIn, x_actor: Optional[str] = Header(None)):
+        return out(fw.handoff_observe(actor_of(x_actor), hid, b.event_id, b.offered_frame_id, b.outcome,
+                                      b.scanned_frame_id, b.substitution_reason, b.stage, b.issue, b.liked,
+                                      b.supersedes))
 
     @api.get("/api/trace/{trace_id}")
     def trace(trace_id: str):

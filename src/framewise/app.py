@@ -620,6 +620,32 @@ class Framewise:
         return ai_search(self, actor, sid, text, backend)
 
 
+    # ------------------------------------------------------------------ Innovation 5: store handoff (sandbox)
+    def handoff_create(self, actor: str, sid: str, frame_ids: list[str], snapshot_id: Optional[str],
+                       expected_revision: int, confirmed: bool, idempotency_key: str) -> SkillResult:
+        from framewise import handoff
+        return handoff.create(self, actor, sid, frame_ids, snapshot_id, expected_revision, confirmed, idempotency_key)
+
+    def handoff_revoke(self, actor: str, handoff_id: str) -> SkillResult:
+        from framewise import handoff
+        return handoff.revoke(self, actor, handoff_id)
+
+    def handoff_redeem(self, associate: str, code: str) -> SkillResult:
+        from framewise import handoff
+        return handoff.redeem(self, associate, code)
+
+    def handoff_observe(self, associate: str, handoff_id: str, event_id: str, offered_frame_id: str, outcome: str,
+                        scanned_frame_id: Optional[str] = None, substitution_reason: Optional[str] = None,
+                        stage: str = "not_recorded", issue: str = "none", liked: str = "unknown",
+                        supersedes: Optional[str] = None) -> SkillResult:
+        from framewise import handoff
+        return handoff.observe(self, associate, handoff_id, event_id, offered_frame_id, outcome, scanned_frame_id,
+                               substitution_reason, stage, issue, liked, supersedes)
+
+    def handoff_status(self, actor: str, handoff_id: str) -> SkillResult:
+        from framewise import handoff
+        return handoff.status(self, actor, handoff_id)
+
     def propose_forget(self, actor: str) -> SkillResult:
         """Show exactly what 'forget my data' would delete/anonymise for this actor. Changes nothing."""
         from framewise.privacy import propose_forget

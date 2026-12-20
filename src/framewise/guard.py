@@ -413,7 +413,9 @@ def forget_confirm_check(c, actor: str, request_id: str, confirmation_digest: st
 HANDOFF_MAX_FRAMES = 3
 HANDOFF_TTL_MIN = 15
 HANDOFF_OBSERVE_WINDOW_H = 4
-REDEEM_FAIL_LIMIT = 5          # failed redeems per associate per HANDOFF_TTL_MIN window
+REDEEM_FAIL_LIMIT = 5          # failed redeems per associate per HANDOFF_TTL_MIN window (any BLOCK counts,
+                               # including ALREADY_REDEEMED and lost races: a desk that keeps failing pauses)
+REDEEM_GLOBAL_INVALID_LIMIT = 50  # wrong codes across ALL associates per window: rotating STORE- ids can't reset it
 STORE_PREFIX = "STORE-"
 OUTCOMES = ("tried", "unavailable", "substituted")
 SUBSTITUTION_REASONS = ("size_unavailable", "colour_unavailable", "shopper_request", "other")
@@ -503,6 +505,10 @@ def handoff_redeem_check(c, associate: str, code: str) -> Verdict:
                       "AND decision='BLOCK' AND created_at>=?", (associate, since)).fetchone()[0]
     if fails >= REDEEM_FAIL_LIMIT:
         return _block("RATE_LIMITED")
+    wrong = c.execute("SELECT COUNT(*) FROM guard_decision WHERE action_kind='handoff_redeem' AND decision='BLOCK' "
+                      "AND reasons LIKE '%CODE_INVALID%' AND created_at>=?", (since,)).fetchone()[0]
+    if wrong >= REDEEM_GLOBAL_INVALID_LIMIT:
+        return _block("RATE_LIMITED_GLOBAL")
     n = normalise_code(code)
     if len(n) != 8:
         return _block("CODE_INVALID")

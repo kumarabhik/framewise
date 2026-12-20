@@ -9,6 +9,7 @@ import Trends from "./components/Trends";
 import GlassesFront, { FACE_MM } from "./components/GlassesFront";
 import Icon from "./components/Icon";
 import Ocean from "./components/Ocean";
+import { StoreDesk, StoreDrawer } from "./components/StoreHandoff";
 
 const STATUS_TEXT = {
   ASK: "One more detail needed",
@@ -31,6 +32,9 @@ export default function App() {
   const [notice, setNotice] = useState(null);
   const [open, setOpen] = useState(null);
   const [showSaved, setShowSaved] = useState(false);
+  const [showStore, setShowStore] = useState(false);
+  const [desk, setDesk] = useState(() => location.hash === "#store");
+  useEffect(() => { const h = () => setDesk(location.hash === "#store"); addEventListener("hashchange", h); return () => removeEventListener("hashchange", h); }, []);
   const [traces, setTraces] = useState([]);
   const [showTrace, setShowTrace] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
@@ -141,6 +145,7 @@ export default function App() {
     return (result.data?.frame_ids || []).map((id) => result.frames[id]).filter(Boolean);
   }, [result]);
 
+  if (desk) return <StoreDesk onExit={() => { history.replaceState(null, "", location.pathname); setDesk(false); setActor(who); }} />;
   if (!who) return <Welcome meta={meta} onPick={start} notice={notice} />;
 
   const nActive = sess ? Object.keys(sess.locks).length + Object.values(sess.exclusions).flat().length
@@ -165,7 +170,8 @@ export default function App() {
           <main className="results">
             <ResultHeader mode={mode} result={result} sess={sess} busy={busy} onClear={() => loadPicks()}
               pickView={pickView} onPickView={(v) => { setPickView(v); loadPicks(sid, v); }}
-              nActive={nActive} onFilters={() => setShowFilters(true)} />
+              nActive={nActive} onFilters={() => setShowFilters(true)}
+              onStore={sess?.band && frames.length ? () => setShowStore(true) : null} />
             {sess && nActive > 0 && <ActiveFilters sess={sess} busy={busy} onToggle={toggleValue}
               onBudget={() => write([{ kind: "clear_budget" }], "Clear budget")} onClearAll={clearAll} />}
             {notice && notice.status !== "OK" && (
@@ -207,6 +213,7 @@ export default function App() {
       {open && <ProductModal frame={open} sid={sid} snapshotId={result?.data?.snapshot_id} sess={sess} log={log}
         inSnapshot={(result?.data?.frame_ids || []).includes(open.frame_id)}
         onClose={() => setOpen(null)} onOpenOther={setOpen} />}
+      {showStore && <StoreDrawer sid={sid} sess={sess} result={result} saved={wish} log={log} onClose={() => setShowStore(false)} />}
       {showTrace && <TracePanel traces={traces} onClose={() => setShowTrace(false)} />}
       {showSaved && <SavedDrawer ids={[...wish]} onClose={() => setShowSaved(false)} onOpen={(f) => { setShowSaved(false); setOpen(f); }}
         onRemove={(id) => setWish((w) => { const n = new Set(w); n.delete(id); return n; })} onClearAll={() => setWish(new Set())} />}
@@ -296,7 +303,7 @@ function Footer({ meta }) {
     <footer className="footer">
       <span><b>framewise</b> · demo shop</span>
       <span className="muted">{meta ? `${meta.n_frames} frames · ${meta.versions.mode} data with synthetic shoppers · ranking: ${pretty(meta.versions.model)}` : ""}</span>
-      <span className="muted">Try-on requests are sandbox only: no store booking, stock not checked.</span>
+      <span className="muted">Try-on requests are sandbox only: no store booking, stock not checked. <a href="#store">Store desk (demo)</a></span>
     </footer>
   );
 }
@@ -576,7 +583,7 @@ function ActiveFilters({ sess, busy, onToggle, onBudget, onClearAll }) {
   );
 }
 
-function ResultHeader({ mode, result, sess, busy, onClear, nActive, onFilters, pickView, onPickView }) {
+function ResultHeader({ mode, result, sess, busy, onClear, nActive, onFilters, pickView, onPickView, onStore }) {
   const n = result?.data?.frame_ids?.length || 0;
   return (
     <div className="result-head">
@@ -595,6 +602,7 @@ function ResultHeader({ mode, result, sess, busy, onClear, nActive, onFilters, p
         )}
       </div>
       <div className="row">
+        {onStore && <button className="btn ghost small" onClick={onStore}><Icon name="store" size={16} /> Try in store</button>}
         <button className="btn ghost small only-mobile" onClick={onFilters}>Filters{nActive > 0 ? ` (${nActive})` : ""}</button>
         {mode.kind === "search" && <button className="btn ghost small" onClick={onClear}>Back to top picks</button>}
         {mode.kind === "picks" && (

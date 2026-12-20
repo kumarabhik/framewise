@@ -66,14 +66,22 @@ CREATE TABLE IF NOT EXISTS handoff (
   status TEXT NOT NULL CHECK (status IN ('ISSUED', 'REDEEMED', 'REVOKED')), redeemed_by TEXT, redeemed_at TEXT,
   idempotency_key TEXT NOT NULL, idempotency_digest TEXT NOT NULL,
   guard_decision_id TEXT NOT NULL REFERENCES guard_decision(decision_id), revision INTEGER NOT NULL,
-  created_at TEXT NOT NULL, expires_at TEXT NOT NULL, UNIQUE (owner, idempotency_key));
+  created_at TEXT NOT NULL, expires_at TEXT NOT NULL, UNIQUE (owner, idempotency_key),
+  CHECK (status <> 'REDEEMED' OR (redeemed_by IS NOT NULL AND redeemed_at IS NOT NULL)));
 CREATE TABLE IF NOT EXISTS handoff_observation (
   event_id TEXT PRIMARY KEY, handoff_id TEXT NOT NULL REFERENCES handoff(handoff_id), associate TEXT NOT NULL,
   offered_frame_id TEXT NOT NULL, scanned_frame_id TEXT,
-  outcome TEXT NOT NULL CHECK (outcome IN ('tried', 'unavailable', 'substituted')), substitution_reason TEXT,
-  stage TEXT NOT NULL, issue TEXT NOT NULL, liked TEXT NOT NULL,
+  outcome TEXT NOT NULL CHECK (outcome IN ('tried', 'unavailable', 'substituted')),
+  substitution_reason TEXT CHECK (substitution_reason IS NULL OR substitution_reason IN
+    ('size_unavailable', 'colour_unavailable', 'shopper_request', 'other')),
+  stage TEXT NOT NULL CHECK (stage IN ('before_adjustment', 'after_adjustment', 'not_recorded')),
+  issue TEXT NOT NULL CHECK (issue IN ('none', 'too_wide', 'too_narrow', 'slips_down', 'pinches_nose',
+    'temples_tight', 'style_not_liked', 'other')),
+  liked TEXT NOT NULL CHECK (liked IN ('yes', 'no', 'unknown')),
   supersedes TEXT UNIQUE REFERENCES handoff_observation(event_id), payload_digest TEXT NOT NULL,
   guard_decision_id TEXT NOT NULL REFERENCES guard_decision(decision_id), created_at TEXT NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_handoff_obs_one_chain ON handoff_observation(handoff_id, offered_frame_id)
+  WHERE supersedes IS NULL;
 CREATE TABLE IF NOT EXISTS review (
   review_id TEXT PRIMARY KEY, owner TEXT NOT NULL, session_id TEXT REFERENCES session(session_id),
   kind TEXT NOT NULL, reasons TEXT NOT NULL, status TEXT NOT NULL, guard_decision_id TEXT, created_at TEXT NOT NULL);
@@ -107,8 +115,38 @@ class Repository:
         self.path = path
         self.conn = sqlite3.connect(path, isolation_level=None, check_same_thread=False)
         self.conn.row_factory = sqlite3.Row
+        self._migrate_handoff()
         self.conn.executescript(DDL)
         self.conn.execute("INSERT OR IGNORE INTO meta VALUES ('schema_version', ?)", (str(SCHEMA_VERSION),))
+
+    def _migrate_handoff(self) -> None:
+        """Handoff tables made before the 20 Dec DB constraints are rebuilt (sqlite cannot ADD CHECK).
+        Rows are copied as-is; a row that violates a new CHECK aborts the rebuild loudly, never silently drops."""
+        sql = {r[0]: r[1] or "" for r in self.conn.execute(
+            "SELECT name, sql FROM sqlite_master WHERE type='table' AND name IN ('handoff', 'handoff_observation')")}
+        stale = [t for t, marker in (("handoff", "redeemed_by IS NOT NULL"), ("handoff_observation", "stage IN"))
+                 if t in sql and marker not in sql[t]]
+        if not stale:
+            return
+        self.conn.execute("PRAGMA foreign_keys = OFF")
+        self.conn.execute("PRAGMA legacy_alter_table = ON")  # rename must not rewrite FK references
+        try:
+            self.conn.execute("BEGIN IMMEDIATE")
+            for t in stale:
+                self.conn.execute(f"ALTER TABLE {t} RENAME TO {t}_old")
+            for stmt in DDL.split(";"):
+                if any(f"TABLE IF NOT EXISTS {t} (" in stmt for t in stale):
+                    self.conn.execute(stmt)
+            for t in stale:
+                self.conn.execute(f"INSERT INTO {t} SELECT * FROM {t}_old")
+                self.conn.execute(f"DROP TABLE {t}_old")
+            self.conn.execute("COMMIT")
+        except BaseException:
+            self.conn.execute("ROLLBACK")
+            raise
+        finally:
+            self.conn.execute("PRAGMA legacy_alter_table = OFF")
+            self.conn.execute("PRAGMA foreign_keys = ON")
 
     def close(self) -> None:
         self.conn.close()

@@ -185,3 +185,21 @@ Each entry: date (IST), change, evidence, consequence, acceptance, owner. Owner 
 - Full e2e against :8000: 28 passed, 2 skipped (odin has no recorded sizes), 2.4 min.
 - Rerun after LANE A's price-first diff fix: the 15-my-pair parser now asserts the price is first when prices differ, ≤2 size facts follow, the line starts with a capital or ₹, and facts are matched case-insensitively. 4/4 pass.
   - Live data: 6 facts (2 price, 4 size), e.g. "₹4,200 less · lens width 2 mm narrower · bridge 3 mm wider". The price-sign branch is now exercised.
+
+## 2026-12-20: N2 unmet-demand report (handoff attack tests N3 pending LANE A's interface)
+
+- `src/framewise/evals/demand_report.py` and `tests/test_demand_report.py` (14 pass).
+- Fixed protocol: same_style (shape + colour locks from each validation purchase) and same_style_cheaper (price − ₹1).
+- Gaps follow the §6 precedence; stock is UNCHECKED; groups need ≥5 shoppers; no ids in the output.
+- Added a 7th class, thin_assortment, so that every request gets exactly one class (flagged to LANE A).
+- Fixture report in docs/agent_b/demand_fixture.*. The Odin report is in artifacts/ (gitignored) because the catalogue is real.
+- Summary: docs/agent_b/DEMAND_REPORT.md.
+
+## 2026-12-20: N3 handoff attack suite and e2e
+
+- `tests/test_handoff_attacks.py`: 44 passed, 6 strict xfails (guard-only invariants).
+- `web/e2e/specs/16-store-handoff.spec.js`: 2/2.
+- Full pytest: 664 passed, 6 xfailed. Full e2e: 30 passed, 2 skipped.
+- Findings sent to LANE A: no DB CHECK on stage/issue/liked/reason; no DB "one live observation per frame"; REDEEMED without a redeemer is allowed; the rate limit is per associate id only; lost races count toward the lockout.
+- Details: docs/agent_b/HANDOFF_ATTACKS.md.
+- Rerun after LANE A's handoff hardening: the xfails were flipped to plain tests, and global-cap tests were added (trips at 50 across rotating ids, lifts at 16 min, 49 doesn't trip). Attack suite 54 passed; full pytest 677 passed.

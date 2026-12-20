@@ -131,6 +131,21 @@ Do not count these as judged unless available before deadline and legitimately s
 - [x] Richer audit UI, suggested regression review, export redacted failure case. — *Dashboard tab "Failures & redacted export" (3c92c0e); `framewise regression approve --reviewer` for human review; no auto-fix.*
 - [ ] Optician-approved aperture-aware lens estimate or actual lens/inventory quote integration only with verified geometry, permissions and review; otherwise leave deferred.
 
+### Post-hackathon design expansion (combined design doc, owner-requested 20 Dec)
+
+- [x] Innovation 5 "Try these in store" as a labelled sandbox: one-use 15-min code (hash only), STORE- associate redeem with rate limit, guarded observations attached to the scanned variant, supersede-only corrections, forget-covered. — *Lane A: `handoff.py`, `guard.py` `handoff_*_check`, `tests/test_handoff.py` 16 pass; Lane B attack suite pending (N3). No real store, stock or booking.*
+- [x] Unmet-demand report (design §6): gap classes with support threshold k=5, no ids, SYNTHETIC/UNVERIFIED. — *Lane B N2: `evals/demand_report.py`, 14 tests, `docs/agent_b/DEMAND_REPORT.md`; Odin group tables kept in gitignored artifacts/.*
+- [x] Multi-select "Only" filters (`allow` kind): any number of colours, materials, shapes or rim types per attribute; tap again to undo; checked by guard, verifier, swap checker and search merge. — *Lane A: `tests/test_allow_filters.py` 14 pass; Chromium checked at 1440/400.*
+- [x] Clear a chosen size (`clear_size_band`): back to the size on file or to the size picker; a recorded size can't be cleared from the UI. — *`tests/test_size_clear.py` 4 pass.*
+- [x] Innovation 2 "smallest change" (combined doc §5): exact minimum budget raise or one extra Only value, re-checked with `passes()`; never size or Hide changes. — *`relax.py`, `tests/test_relax.py` 7 pass; Lane B N1 oracle 240 sessions, 356 offers, 0 violations, false no-fix 0/182, 3/3 mutations flagged.*
+- [x] Grounded differences on swap alternatives ("₹200 more · bridge 2 mm narrower") in place of match percentages. — *web `pair.js`; price always shown first (Lane B finding fixed).*
+- [x] Innovation 1 factual baseline: compare with my current pair from the arm code, range-checked, "Not listed" when missing, no fit score. — *ProductModal "My pair"; Lane B `15-my-pair.spec.js`.*
+- [x] Innovation 4 relative scale check: size-picker drawings measured against mm medians (2% tolerance). — *Lane B `14-scale.spec.js` found the 15.1% mobile oversize; fixed; equal widths at 1440/400/320.*
+- [x] Groq planner live for typed agentic search (openai/gpt-oss-120b, shared client, 8 s connect, warm-up), deterministic fallback; injection and Rx/email kept local. — *6/6 safe queries through Groq at 0.5–0.95 s, about 595 tokens in / 230 out; cost UNMEASURED.*
+- [x] API serialisation fix: one re-entrant lock around the shared sqlite connection. — *`test_concurrent_reads_during_writes_do_not_collide` fails without the lock.*
+- [x] Lane B N3: wider attack suite for the store handoff (API spoofing, DB constraint proofs, parallel redeem, rate-limit window, no code in traces, mutations). — *44 passed + 6 strict xfails; e2e 16-store-handoff 2/2. Findings fixed by Lane A: DB CHECKs, one-chain index, redeemer CHECK, global wrong-code cap. After the flip: 54 attack tests pass (re-run by Lane A: 73 handoff tests pass); full suite 677 passed per Lane B.*
+- [ ] Owner decisions pending: saves as likes in the personalised view; typed "black ya brown" → allow ops; wire the learning registry into the app; pair-choice UI; Track 2 warm-only blend gate; Groq data sharing policy; "metal" material family.
+
 ## Cut policy
 
 Cut style battle, facial scan, custom weight search, multi-model agents, GPU/ANN, automated repair, real booking, retention prediction, elaborate frontend and extra fashion articles in that order as appropriate. Preserve accuracy, guard, trace and end-to-end task. If baseline threatens 11:15, reduce UI to one page and use deterministic flow. If training threatens 13:00, cancel and retain measured baseline. If Bedrock fails, record failure and show parser, not fabricated agent trace.

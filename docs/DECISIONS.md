@@ -290,3 +290,80 @@
   - Full suite: 590 passed. One earlier run showed 6 failures that did not reproduce on a clean rerun, most likely while Lane B ran its oracle concurrently; not hidden.
   - Headless Chromium on Odin at 1440 and 400 px: 0 results → offer "Raise budget to ₹800 (+₹700)" → 1 frame; pair compare correct; 0 console errors and 0 server 500s after the lock fix.
 - **Owner:** Abhishek Kumar (review pending; design frozen at v2.1. These follow the combined doc's own rules and change no invariant).
+
+## 2026-12-20 — Innovation 5 "Try these in store" handoff (labelled sandbox) + Lane B unmet-demand report
+
+- **Change:** this reverses the earlier "not built" note for Innovation 5. The owner asked to increase design scope. The handoff needs no store system when built as a sandbox, so it can follow the combined doc's own rules (§8, §10).
+- **What it does:**
+  - The shopper shares 1–3 frames from the current verified list. The guard checks owner, explicit confirmation, current revision, idempotency key, in-band offered SKUs (`_sku_checks`), no duplicates, and at most one active code per session.
+  - Shared: frame ids and the size band only. Never Rx, name or other filters.
+  - The code is 8 characters from an unambiguous alphabet, lives 15 minutes and works once. Only `sha256` is stored; the code never enters traces.
+  - An idempotent replay does not show the code again.
+  - The owner can revoke the code before it is redeemed.
+- **Associate side:**
+  - Associates are synthetic `STORE-` actors. This is a role label, not authentication.
+  - Each code can be redeemed once; the same associate replays, any other associate is blocked.
+  - Brute-force limit: after 5 failed redeems in 15 minutes the associate is RATE_LIMITED, even with a correct code.
+- **Observations:**
+  - Each observation names the offered frame and an outcome:
+    - `tried` must scan the offered frame
+    - `substituted` needs a different, known SKU and a reason
+    - `unavailable` carries no fit data
+  - Fixed enums cover stage, fit issue (fit wording only, nothing clinical) and liked.
+  - Idempotent by event_id. Corrections must `supersede` (once, same handoff and frame); the original is kept.
+  - The outcome attaches to the scanned variant. A missing response is unknown.
+  - A 4-hour observation window.
+- **Boundaries:**
+  - Observations are not an input to Engine A or any ranker.
+  - "Forget my data" deletes handoffs and observations (`FORGET_DOMAIN`).
+  - `store_handoff` is an allowed action: added to the config default and `config/fixture.yaml`.
+- **Files:**
+  - `repository.py` (tables `handoff`, `handoff_observation`; CHECK/UNIQUE constraints, including a unique `supersedes`)
+  - `guard.py` (`handoff_*_check`), `handoff.py` (skills), app methods, 5 API routes
+  - web `StoreHandoff.jsx`: shopper drawer and the `#store` associate desk
+- **Evidence:**
+  - `tests/test_handoff.py`: 16 pass. Covers code-once/hash-only, replay and conflict, bad lists, out-of-band, unoffered, unconfirmed, stale, cross-owner, one-active/revoke, store-only redeem with no identity in the response, expiry, the rate limit, observation rules, supersede chain, window, forget, and a mutation (guard stubbed, so a stranger redeems).
+  - Full suite: 620 passed.
+  - Headless Chromium on Odin at 1440 and 400 px: pick 3 (4th disabled) → code → wrong code blocked → redeem → save, correct, mark unavailable → shopper sees 2 live notes (one "corrected"). 0 console errors.
+  - Lane B attack suite: pending (N3).
+- **Lane B N2 unmet-demand report (design §6):** `evals/demand_report.py`, 14 tests. Accepted deviations:
+  - (1) A 7th class, `thin_assortment` (1–9 frames, all shown, no budget fix), instead of mislabelling these as design gaps.
+  - (2) `evidence_gap` only when unknown-fact frames could change the answer.
+  - Odin group tables stay in the gitignored `artifacts/` because they are derived from restricted catalogue data; only totals are in docs.
+  - Labelled SYNTHETIC/UNVERIFIED, not a forecast.
+- **Owner:** Abhishek Kumar (review pending).
+
+## 2026-12-20 — Design doc v2.2 addendum and roadmap section
+
+- **Change:** the owner asked to record the post-hackathon work in the design and the roadmap.
+  - `design_doc (1).md` gains §16, "Post-hackathon extensions (v2.2 addendum)", and its status line names the addendum. §1–15 are untouched.
+  - `roadmap.md`'s "Post-hackathon design expansion" section now lists every built item with its evidence, plus 2 open items: Lane B N3 and the pending owner decisions.
+- **Evidence:** every number in §16 is copied from measured runs already logged above. Nothing was re-run for this entry, and anything not measured is marked UNMEASURED or pending.
+- **Consequence:** no invariant changes. The champion and official ranking are unchanged.
+- **Owner:** Abhishek Kumar (review pending).
+
+## 2026-12-20 — Handoff hardening from Lane B N3 attack findings
+
+- **Evidence (Lane B, measured):**
+  - `tests/test_handoff_attacks.py`: 44 passed and 6 strict xfails.
+  - e2e `16-store-handoff`: 2/2.
+  - No blockers.
+- **Lane B findings and fixes:**
+  - (1) Some invariants were guard-only, so a bypass could store poisoned enums or a second live record. Fixes:
+    - CHECK constraints on `stage`, `issue`, `liked` and `substitution_reason`;
+    - `CHECK (status <> 'REDEEMED' OR (redeemed_by AND redeemed_at NOT NULL))`;
+    - a partial unique index `ux_handoff_obs_one_chain (handoff_id, offered_frame_id) WHERE supersedes IS NULL`.
+    - `Repository._migrate_handoff` rebuilds older handoff tables (rename, recreate, copy) with `legacy_alter_table` on, so FK references are not rewritten. A violating row aborts the rebuild loudly instead of being dropped.
+  - (2) The rate limit was per associate id only, so rotating `STORE-` ids reset it. Fix: a global cap, `REDEEM_GLOBAL_INVALID_LIMIT = 50` wrong codes across all associates per 15 minutes → `RATE_LIMITED_GLOBAL`. Trade-off accepted for a sandbox: one actor can pause all desks.
+  - (3) Lost races and `ALREADY_REDEEMED` count toward an associate's lockout. Kept as intended and documented in a code comment and design §16.5.
+  - (4) X-Actor is trusted identity. Already disclosed; real authentication is required before any real store.
+- **Evidence after the fix:**
+  - `tests/test_handoff.py`: 19 pass (+3: global cap, DB constraints without the guard, old-table migration including the FK target).
+  - The live Odin database migrated on server restart. Chromium flow green at 1440 and 400 px.
+  - Lane B's 7 tests that asserted the weak state now fail as expected: 6 XPASS(strict), plus 1 mutation test that expected a poisoned `stage` to be stored. Handed back to Lane B to flip. Nothing hidden.
+- **Owner:** Abhishek Kumar (review pending).
+- **Follow-up (same day):**
+  - Lane B flipped its 7 stale expectations and added global-cap tests: at the real limit (50 over 13 rotating ids), one below the limit, and rotation under the limit, plus a legitimate 3-link correction chain under the new index.
+  - `tests/test_handoff_attacks.py`: 54 passed.
+  - Lane A re-ran both handoff files: 73 passed.
+  - Full suite 677 passed and 0 xfailed (Lane B's run, 291 s).

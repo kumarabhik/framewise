@@ -1,0 +1,3016 @@
+{
+  "label": "SYNTHETIC/UNVERIFIED demand signal: not a sales forecast, not shopper prevalence",
+  "split": "validation",
+  "dataset_mode": "synthetic",
+  "dataset_sha256": "842b5bba5543c5b6",
+  "k_min_support": 5,
+  "top_k": 10,
+  "protocol": "same_style / same_style_cheaper from each validation purchase, locks ['shape', 'colour'] (see module docstring)",
+  "ranker": "global_popularity fitted on pre-validation history",
+  "stock": "UNCHECKED (stock unknown): stock_gap = 0",
+  "n_requests_raw": 3142,
+  "totals": {
+    "same_style": {
+      "requests": 1568,
+      "unmet": 1197,
+      "zero_results": 2,
+      "primary": {
+        "incomplete_request": 0,
+        "retrieval_gap": 0,
+        "stock_gap": 0,
+        "evidence_gap": 0,
+        "price_gap": 0,
+        "potential_design_gap": 2,
+        "thin_assortment": 1195
+      },
+      "flags": {
+        "incomplete_request": 0,
+        "retrieval_gap": 0,
+        "stock_gap": 0,
+        "evidence_gap": 0,
+        "price_gap": 0,
+        "potential_design_gap": 2,
+        "thin_assortment": 1195
+      }
+    },
+    "same_style_cheaper": {
+      "requests": 1568,
+      "unmet": 1476,
+      "zero_results": 467,
+      "primary": {
+        "incomplete_request": 0,
+        "retrieval_gap": 0,
+        "stock_gap": 0,
+        "evidence_gap": 0,
+        "price_gap": 1470,
+        "potential_design_gap": 2,
+        "thin_assortment": 4
+      },
+      "flags": {
+        "incomplete_request": 0,
+        "retrieval_gap": 0,
+        "stock_gap": 0,
+        "evidence_gap": 0,
+        "price_gap": 1470,
+        "potential_design_gap": 2,
+        "thin_assortment": 4
+      }
+    }
+  },
+  "groups_reported": [
+    {
+      "band": "medium",
+      "locks": "shape=rectangle|colour=black",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 68,
+      "comparable": 68,
+      "unmet": 44,
+      "unmet_rate": 0.647,
+      "wilson95": [
+        0.528,
+        0.75
+      ],
+      "primary": {
+        "price_gap": 44
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=aviator|colour=brown",
+      "kind": "same_style",
+      "support_shoppers": 41,
+      "comparable": 41,
+      "unmet": 41,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.914,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 41
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=aviator|colour=brown",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 41,
+      "comparable": 41,
+      "unmet": 41,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.914,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 41
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=round|colour=gold",
+      "kind": "same_style",
+      "support_shoppers": 39,
+      "comparable": 39,
+      "unmet": 39,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.91,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 39
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=round|colour=gold",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 39,
+      "comparable": 39,
+      "unmet": 39,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.91,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 38,
+        "thin_assortment": 1
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=cat_eye|colour=grey",
+      "kind": "same_style",
+      "support_shoppers": 29,
+      "comparable": 29,
+      "unmet": 29,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.883,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 29
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=cat_eye|colour=grey",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 29,
+      "comparable": 29,
+      "unmet": 29,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.883,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 29
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=square|colour=black",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 34,
+      "comparable": 34,
+      "unmet": 29,
+      "unmet_rate": 0.853,
+      "wilson95": [
+        0.699,
+        0.936
+      ],
+      "primary": {
+        "price_gap": 29
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=square|colour=brown",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 26,
+      "comparable": 26,
+      "unmet": 26,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.871,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 26
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=rectangle|colour=black",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 31,
+      "comparable": 31,
+      "unmet": 25,
+      "unmet_rate": 0.806,
+      "wilson95": [
+        0.637,
+        0.908
+      ],
+      "primary": {
+        "price_gap": 25
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=round|colour=black",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 50,
+      "comparable": 50,
+      "unmet": 25,
+      "unmet_rate": 0.5,
+      "wilson95": [
+        0.366,
+        0.634
+      ],
+      "primary": {
+        "price_gap": 25
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=rectangle|colour=blue",
+      "kind": "same_style",
+      "support_shoppers": 24,
+      "comparable": 24,
+      "unmet": 24,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.862,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 24
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=rectangle|colour=blue",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 24,
+      "comparable": 24,
+      "unmet": 24,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.862,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 24
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=aviator|colour=red",
+      "kind": "same_style",
+      "support_shoppers": 23,
+      "comparable": 23,
+      "unmet": 23,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.857,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 23
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=aviator|colour=red",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 23,
+      "comparable": 23,
+      "unmet": 23,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.857,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 23
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=oval|colour=black",
+      "kind": "same_style",
+      "support_shoppers": 23,
+      "comparable": 23,
+      "unmet": 23,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.857,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 23
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=oval|colour=black",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 23,
+      "comparable": 23,
+      "unmet": 23,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.857,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 23
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=geometric|colour=black",
+      "kind": "same_style",
+      "support_shoppers": 22,
+      "comparable": 22,
+      "unmet": 22,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.851,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 22
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=geometric|colour=black",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 22,
+      "comparable": 22,
+      "unmet": 22,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.851,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 22
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=geometric|colour=brown",
+      "kind": "same_style",
+      "support_shoppers": 22,
+      "comparable": 22,
+      "unmet": 22,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.851,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 22
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=geometric|colour=brown",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 22,
+      "comparable": 22,
+      "unmet": 22,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.851,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 22
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=square|colour=black",
+      "kind": "same_style",
+      "support_shoppers": 22,
+      "comparable": 22,
+      "unmet": 22,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.851,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 22
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=square|colour=black",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 22,
+      "comparable": 22,
+      "unmet": 22,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.851,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 22
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=cat_eye|colour=black",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 27,
+      "comparable": 27,
+      "unmet": 22,
+      "unmet_rate": 0.815,
+      "wilson95": [
+        0.633,
+        0.918
+      ],
+      "primary": {
+        "price_gap": 22
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=square|colour=grey",
+      "kind": "same_style",
+      "support_shoppers": 21,
+      "comparable": 21,
+      "unmet": 21,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.845,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 21
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=square|colour=grey",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 21,
+      "comparable": 21,
+      "unmet": 21,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.845,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 21
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=cat_eye|colour=blue",
+      "kind": "same_style",
+      "support_shoppers": 21,
+      "comparable": 21,
+      "unmet": 21,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.845,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 21
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=cat_eye|colour=blue",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 21,
+      "comparable": 21,
+      "unmet": 21,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.845,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 21
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=oval|colour=pink",
+      "kind": "same_style",
+      "support_shoppers": 21,
+      "comparable": 21,
+      "unmet": 21,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.845,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 21
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=oval|colour=pink",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 21,
+      "comparable": 21,
+      "unmet": 21,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.845,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 21
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=aviator|colour=black",
+      "kind": "same_style",
+      "support_shoppers": 20,
+      "comparable": 20,
+      "unmet": 20,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.839,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 20
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=aviator|colour=black",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 20,
+      "comparable": 20,
+      "unmet": 20,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.839,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 20
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=cat_eye|colour=clear",
+      "kind": "same_style",
+      "support_shoppers": 20,
+      "comparable": 20,
+      "unmet": 20,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.839,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 20
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=cat_eye|colour=clear",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 20,
+      "comparable": 20,
+      "unmet": 20,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.839,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 20
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=rectangle|colour=brown",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 20,
+      "comparable": 20,
+      "unmet": 20,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.839,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 20
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=cat_eye|colour=brown",
+      "kind": "same_style",
+      "support_shoppers": 20,
+      "comparable": 20,
+      "unmet": 20,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.839,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 20
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=cat_eye|colour=brown",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 20,
+      "comparable": 20,
+      "unmet": 20,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.839,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 20
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=rectangle|colour=red",
+      "kind": "same_style",
+      "support_shoppers": 19,
+      "comparable": 19,
+      "unmet": 19,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.832,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 19
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=rectangle|colour=red",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 19,
+      "comparable": 19,
+      "unmet": 19,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.832,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 19
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=rectangle|colour=clear",
+      "kind": "same_style",
+      "support_shoppers": 19,
+      "comparable": 19,
+      "unmet": 19,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.832,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 19
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=rectangle|colour=clear",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 19,
+      "comparable": 19,
+      "unmet": 19,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.832,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 19
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=round|colour=brown",
+      "kind": "same_style",
+      "support_shoppers": 18,
+      "comparable": 18,
+      "unmet": 18,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.824,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 18
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=round|colour=brown",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 18,
+      "comparable": 18,
+      "unmet": 18,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.824,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 18
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=rectangle|colour=blue",
+      "kind": "same_style",
+      "support_shoppers": 17,
+      "comparable": 17,
+      "unmet": 17,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.816,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 17
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=rectangle|colour=blue",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 17,
+      "comparable": 17,
+      "unmet": 17,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.816,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 17
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=oval|colour=green",
+      "kind": "same_style",
+      "support_shoppers": 17,
+      "comparable": 17,
+      "unmet": 17,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.816,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 17
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=oval|colour=green",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 17,
+      "comparable": 17,
+      "unmet": 17,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.816,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 17
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=round|colour=black",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 29,
+      "comparable": 29,
+      "unmet": 17,
+      "unmet_rate": 0.586,
+      "wilson95": [
+        0.407,
+        0.745
+      ],
+      "primary": {
+        "price_gap": 17
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=aviator|colour=brown",
+      "kind": "same_style",
+      "support_shoppers": 16,
+      "comparable": 16,
+      "unmet": 16,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.806,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 16
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=aviator|colour=brown",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 16,
+      "comparable": 16,
+      "unmet": 16,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.806,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 16
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=oval|colour=brown",
+      "kind": "same_style",
+      "support_shoppers": 16,
+      "comparable": 16,
+      "unmet": 16,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.806,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 16
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=oval|colour=brown",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 16,
+      "comparable": 16,
+      "unmet": 16,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.806,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 16
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=rectangle|colour=gold",
+      "kind": "same_style",
+      "support_shoppers": 16,
+      "comparable": 16,
+      "unmet": 16,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.806,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 16
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=rectangle|colour=gold",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 16,
+      "comparable": 16,
+      "unmet": 16,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.806,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 16
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=round|colour=blue",
+      "kind": "same_style",
+      "support_shoppers": 16,
+      "comparable": 16,
+      "unmet": 16,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.806,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 16
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=round|colour=blue",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 16,
+      "comparable": 16,
+      "unmet": 16,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.806,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 16
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=square|colour=grey",
+      "kind": "same_style",
+      "support_shoppers": 16,
+      "comparable": 16,
+      "unmet": 16,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.806,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 16
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=square|colour=grey",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 16,
+      "comparable": 16,
+      "unmet": 16,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.806,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 16
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=oval|colour=black",
+      "kind": "same_style",
+      "support_shoppers": 15,
+      "comparable": 15,
+      "unmet": 15,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.796,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 15
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=oval|colour=black",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 15,
+      "comparable": 15,
+      "unmet": 15,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.796,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 15
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=rectangle|colour=clear",
+      "kind": "same_style",
+      "support_shoppers": 15,
+      "comparable": 15,
+      "unmet": 15,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.796,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 15
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=rectangle|colour=clear",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 15,
+      "comparable": 15,
+      "unmet": 15,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.796,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 15
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=rectangle|colour=green",
+      "kind": "same_style",
+      "support_shoppers": 15,
+      "comparable": 15,
+      "unmet": 15,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.796,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 15
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=rectangle|colour=green",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 15,
+      "comparable": 15,
+      "unmet": 15,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.796,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 15
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=round|colour=clear",
+      "kind": "same_style",
+      "support_shoppers": 15,
+      "comparable": 15,
+      "unmet": 15,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.796,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 15
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=round|colour=clear",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 15,
+      "comparable": 15,
+      "unmet": 15,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.796,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 15
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=rectangle|colour=pink",
+      "kind": "same_style",
+      "support_shoppers": 14,
+      "comparable": 14,
+      "unmet": 14,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.785,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 14
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=rectangle|colour=pink",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 14,
+      "comparable": 14,
+      "unmet": 14,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.785,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 14
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=square|colour=brown",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 20,
+      "comparable": 20,
+      "unmet": 14,
+      "unmet_rate": 0.7,
+      "wilson95": [
+        0.481,
+        0.855
+      ],
+      "primary": {
+        "price_gap": 14
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=cat_eye|colour=black",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 13,
+      "comparable": 13,
+      "unmet": 13,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.772,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 13
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=geometric|colour=blue",
+      "kind": "same_style",
+      "support_shoppers": 13,
+      "comparable": 13,
+      "unmet": 13,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.772,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 13
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=geometric|colour=blue",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 13,
+      "comparable": 13,
+      "unmet": 13,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.772,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 13
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=oval|colour=brown",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 13,
+      "comparable": 13,
+      "unmet": 13,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.772,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 13
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=square|colour=green",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 13,
+      "comparable": 13,
+      "unmet": 13,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.772,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 13
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=round|colour=red",
+      "kind": "same_style",
+      "support_shoppers": 12,
+      "comparable": 12,
+      "unmet": 12,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.757,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 12
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=round|colour=red",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 12,
+      "comparable": 12,
+      "unmet": 12,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.757,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 12
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=cat_eye|colour=black",
+      "kind": "same_style",
+      "support_shoppers": 12,
+      "comparable": 12,
+      "unmet": 12,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.757,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 12
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=cat_eye|colour=black",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 12,
+      "comparable": 12,
+      "unmet": 12,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.757,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 12
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=geometric|colour=black",
+      "kind": "same_style",
+      "support_shoppers": 12,
+      "comparable": 12,
+      "unmet": 12,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.757,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 12
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=geometric|colour=black",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 12,
+      "comparable": 12,
+      "unmet": 12,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.757,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 12
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=round|colour=black",
+      "kind": "same_style",
+      "support_shoppers": 12,
+      "comparable": 12,
+      "unmet": 12,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.757,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 12
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=round|colour=black",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 12,
+      "comparable": 12,
+      "unmet": 12,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.757,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 12
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=aviator|colour=clear",
+      "kind": "same_style",
+      "support_shoppers": 11,
+      "comparable": 11,
+      "unmet": 11,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.741,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 11
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=aviator|colour=clear",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 11,
+      "comparable": 11,
+      "unmet": 11,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.741,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 11
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=oval|colour=grey",
+      "kind": "same_style",
+      "support_shoppers": 11,
+      "comparable": 11,
+      "unmet": 11,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.741,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 11
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=oval|colour=grey",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 11,
+      "comparable": 11,
+      "unmet": 11,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.741,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 11
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=round|colour=purple",
+      "kind": "same_style",
+      "support_shoppers": 11,
+      "comparable": 11,
+      "unmet": 11,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.741,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 11
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=round|colour=purple",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 11,
+      "comparable": 11,
+      "unmet": 11,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.741,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 11
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=square|colour=green",
+      "kind": "same_style",
+      "support_shoppers": 11,
+      "comparable": 11,
+      "unmet": 11,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.741,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 11
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=square|colour=green",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 11,
+      "comparable": 11,
+      "unmet": 11,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.741,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 11
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=geometric|colour=brown",
+      "kind": "same_style",
+      "support_shoppers": 11,
+      "comparable": 11,
+      "unmet": 11,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.741,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 11
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=geometric|colour=brown",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 11,
+      "comparable": 11,
+      "unmet": 11,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.741,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 11
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=round|colour=brown",
+      "kind": "same_style",
+      "support_shoppers": 11,
+      "comparable": 11,
+      "unmet": 11,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.741,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 11
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=round|colour=brown",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 11,
+      "comparable": 11,
+      "unmet": 11,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.741,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 11
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=round|colour=gold",
+      "kind": "same_style",
+      "support_shoppers": 11,
+      "comparable": 11,
+      "unmet": 11,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.741,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 11
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=round|colour=gold",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 11,
+      "comparable": 11,
+      "unmet": 11,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.741,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 11
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=round|colour=pink",
+      "kind": "same_style",
+      "support_shoppers": 11,
+      "comparable": 11,
+      "unmet": 11,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.741,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 11
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=round|colour=pink",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 11,
+      "comparable": 11,
+      "unmet": 11,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.741,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 11
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=square|colour=grey",
+      "kind": "same_style",
+      "support_shoppers": 11,
+      "comparable": 11,
+      "unmet": 11,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.741,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 11
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=square|colour=grey",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 11,
+      "comparable": 11,
+      "unmet": 11,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.741,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 11
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=oval|colour=pink",
+      "kind": "same_style",
+      "support_shoppers": 10,
+      "comparable": 10,
+      "unmet": 10,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.722,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 10
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=oval|colour=pink",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 10,
+      "comparable": 10,
+      "unmet": 10,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.722,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 10
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=geometric|colour=blue",
+      "kind": "same_style",
+      "support_shoppers": 10,
+      "comparable": 10,
+      "unmet": 10,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.722,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 10
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=geometric|colour=blue",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 10,
+      "comparable": 10,
+      "unmet": 10,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.722,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 10
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=round|colour=red",
+      "kind": "same_style",
+      "support_shoppers": 10,
+      "comparable": 10,
+      "unmet": 10,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.722,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 10
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=round|colour=red",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 10,
+      "comparable": 10,
+      "unmet": 10,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.722,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 10
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=rectangle|colour=green",
+      "kind": "same_style",
+      "support_shoppers": 10,
+      "comparable": 10,
+      "unmet": 10,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.722,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 10
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=rectangle|colour=green",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 10,
+      "comparable": 10,
+      "unmet": 10,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.722,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 10
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=square|colour=brown",
+      "kind": "same_style",
+      "support_shoppers": 10,
+      "comparable": 10,
+      "unmet": 10,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.722,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 10
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=square|colour=brown",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 10,
+      "comparable": 10,
+      "unmet": 10,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.722,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 10
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=square|colour=black",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 14,
+      "comparable": 14,
+      "unmet": 10,
+      "unmet_rate": 0.714,
+      "wilson95": [
+        0.454,
+        0.883
+      ],
+      "primary": {
+        "price_gap": 10
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=round|colour=gold",
+      "kind": "same_style",
+      "support_shoppers": 9,
+      "comparable": 9,
+      "unmet": 9,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.701,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 9
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=round|colour=gold",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 9,
+      "comparable": 9,
+      "unmet": 9,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.701,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 9
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=square|colour=gold",
+      "kind": "same_style",
+      "support_shoppers": 9,
+      "comparable": 9,
+      "unmet": 9,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.701,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 9
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=square|colour=gold",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 9,
+      "comparable": 9,
+      "unmet": 9,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.701,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 9
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=geometric|colour=clear",
+      "kind": "same_style",
+      "support_shoppers": 9,
+      "comparable": 9,
+      "unmet": 9,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.701,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 9
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=geometric|colour=clear",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 9,
+      "comparable": 9,
+      "unmet": 9,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.701,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 9
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=geometric|colour=green",
+      "kind": "same_style",
+      "support_shoppers": 9,
+      "comparable": 9,
+      "unmet": 9,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.701,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 9
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=geometric|colour=green",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 9,
+      "comparable": 9,
+      "unmet": 9,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.701,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 9
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=oval|colour=clear",
+      "kind": "same_style",
+      "support_shoppers": 9,
+      "comparable": 9,
+      "unmet": 9,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.701,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 9
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=oval|colour=clear",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 9,
+      "comparable": 9,
+      "unmet": 9,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.701,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 9
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=square|colour=blue",
+      "kind": "same_style",
+      "support_shoppers": 9,
+      "comparable": 9,
+      "unmet": 9,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.701,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 9
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=square|colour=blue",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 9,
+      "comparable": 9,
+      "unmet": 9,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.701,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 9
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=rectangle|colour=black",
+      "kind": "same_style",
+      "support_shoppers": 8,
+      "comparable": 8,
+      "unmet": 8,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.676,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 8
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=rectangle|colour=black",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 8,
+      "comparable": 8,
+      "unmet": 8,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.676,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 8
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=round|colour=brown",
+      "kind": "same_style",
+      "support_shoppers": 8,
+      "comparable": 8,
+      "unmet": 8,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.676,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 8
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=round|colour=brown",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 8,
+      "comparable": 8,
+      "unmet": 8,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.676,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 8
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=rectangle|colour=pink",
+      "kind": "same_style",
+      "support_shoppers": 8,
+      "comparable": 8,
+      "unmet": 8,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.676,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 8
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=rectangle|colour=pink",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 8,
+      "comparable": 8,
+      "unmet": 8,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.676,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 7,
+        "thin_assortment": 1
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=geometric|colour=brown",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 13,
+      "comparable": 13,
+      "unmet": 8,
+      "unmet_rate": 0.615,
+      "wilson95": [
+        0.355,
+        0.823
+      ],
+      "primary": {
+        "price_gap": 8
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=cat_eye|colour=brown",
+      "kind": "same_style",
+      "support_shoppers": 7,
+      "comparable": 7,
+      "unmet": 7,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.646,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 7
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=cat_eye|colour=brown",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 7,
+      "comparable": 7,
+      "unmet": 7,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.646,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 7
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=aviator|colour=blue",
+      "kind": "same_style",
+      "support_shoppers": 7,
+      "comparable": 7,
+      "unmet": 7,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.646,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 7
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=aviator|colour=blue",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 7,
+      "comparable": 7,
+      "unmet": 7,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.646,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 6,
+        "thin_assortment": 1
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=square|colour=red",
+      "kind": "same_style",
+      "support_shoppers": 7,
+      "comparable": 7,
+      "unmet": 7,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.646,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 7
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=square|colour=red",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 7,
+      "comparable": 7,
+      "unmet": 7,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.646,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 7
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=cat_eye|colour=blue",
+      "kind": "same_style",
+      "support_shoppers": 7,
+      "comparable": 7,
+      "unmet": 7,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.646,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 7
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=cat_eye|colour=blue",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 7,
+      "comparable": 7,
+      "unmet": 7,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.646,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 7
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=rectangle|colour=brown",
+      "kind": "same_style",
+      "support_shoppers": 7,
+      "comparable": 7,
+      "unmet": 7,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.646,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 7
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=rectangle|colour=brown",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 7,
+      "comparable": 7,
+      "unmet": 7,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.646,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 7
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=oval|colour=black",
+      "kind": "same_style",
+      "support_shoppers": 6,
+      "comparable": 6,
+      "unmet": 6,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.61,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 6
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=oval|colour=black",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 6,
+      "comparable": 6,
+      "unmet": 6,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.61,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 6
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=rectangle|colour=pink",
+      "kind": "same_style",
+      "support_shoppers": 6,
+      "comparable": 6,
+      "unmet": 6,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.61,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 6
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=rectangle|colour=pink",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 6,
+      "comparable": 6,
+      "unmet": 6,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.61,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 6
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=round|colour=grey",
+      "kind": "same_style",
+      "support_shoppers": 6,
+      "comparable": 6,
+      "unmet": 6,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.61,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 6
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=round|colour=grey",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 6,
+      "comparable": 6,
+      "unmet": 6,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.61,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 6
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=cat_eye|colour=pink",
+      "kind": "same_style",
+      "support_shoppers": 6,
+      "comparable": 6,
+      "unmet": 6,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.61,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 6
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=cat_eye|colour=pink",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 6,
+      "comparable": 6,
+      "unmet": 6,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.61,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 6
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=cat_eye|colour=red",
+      "kind": "same_style",
+      "support_shoppers": 6,
+      "comparable": 6,
+      "unmet": 6,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.61,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 6
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=cat_eye|colour=red",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 6,
+      "comparable": 6,
+      "unmet": 6,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.61,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 6
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=geometric|colour=purple",
+      "kind": "same_style",
+      "support_shoppers": 6,
+      "comparable": 6,
+      "unmet": 6,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.61,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 6
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=geometric|colour=purple",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 6,
+      "comparable": 6,
+      "unmet": 6,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.61,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 6
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=round|colour=grey",
+      "kind": "same_style",
+      "support_shoppers": 6,
+      "comparable": 6,
+      "unmet": 6,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.61,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 6
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=round|colour=grey",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 6,
+      "comparable": 6,
+      "unmet": 6,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.61,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 6
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=round|colour=pink",
+      "kind": "same_style",
+      "support_shoppers": 6,
+      "comparable": 6,
+      "unmet": 6,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.61,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 6
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=round|colour=pink",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 6,
+      "comparable": 6,
+      "unmet": 6,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.61,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 6
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=aviator|colour=grey",
+      "kind": "same_style",
+      "support_shoppers": 6,
+      "comparable": 6,
+      "unmet": 6,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.61,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 6
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=aviator|colour=grey",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 6,
+      "comparable": 6,
+      "unmet": 6,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.61,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 6
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=oval|colour=brown",
+      "kind": "same_style",
+      "support_shoppers": 6,
+      "comparable": 6,
+      "unmet": 6,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.61,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 6
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=oval|colour=brown",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 6,
+      "comparable": 6,
+      "unmet": 6,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.61,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 6
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=rectangle|colour=blue",
+      "kind": "same_style",
+      "support_shoppers": 6,
+      "comparable": 6,
+      "unmet": 6,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.61,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 6
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=rectangle|colour=blue",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 6,
+      "comparable": 6,
+      "unmet": 6,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.61,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 6
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=round|colour=grey",
+      "kind": "same_style",
+      "support_shoppers": 6,
+      "comparable": 6,
+      "unmet": 6,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.61,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 6
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=round|colour=grey",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 6,
+      "comparable": 6,
+      "unmet": 6,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.61,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 6
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=aviator|colour=black",
+      "kind": "same_style",
+      "support_shoppers": 5,
+      "comparable": 5,
+      "unmet": 5,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.566,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 5
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=aviator|colour=black",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 5,
+      "comparable": 5,
+      "unmet": 5,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.566,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 5
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=cat_eye|colour=gold",
+      "kind": "same_style",
+      "support_shoppers": 5,
+      "comparable": 5,
+      "unmet": 5,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.566,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 5
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=cat_eye|colour=gold",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 5,
+      "comparable": 5,
+      "unmet": 5,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.566,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 5
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=cat_eye|colour=purple",
+      "kind": "same_style",
+      "support_shoppers": 5,
+      "comparable": 5,
+      "unmet": 5,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.566,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 5
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=cat_eye|colour=purple",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 5,
+      "comparable": 5,
+      "unmet": 5,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.566,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 5
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=rectangle|colour=grey",
+      "kind": "same_style",
+      "support_shoppers": 5,
+      "comparable": 5,
+      "unmet": 5,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.566,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 5
+      }
+    },
+    {
+      "band": "large",
+      "locks": "shape=rectangle|colour=grey",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 5,
+      "comparable": 5,
+      "unmet": 5,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.566,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 5
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=cat_eye|colour=brown",
+      "kind": "same_style",
+      "support_shoppers": 5,
+      "comparable": 5,
+      "unmet": 5,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.566,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 5
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=cat_eye|colour=brown",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 5,
+      "comparable": 5,
+      "unmet": 5,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.566,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 5
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=rectangle|colour=purple",
+      "kind": "same_style",
+      "support_shoppers": 5,
+      "comparable": 5,
+      "unmet": 5,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.566,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 5
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=rectangle|colour=purple",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 5,
+      "comparable": 5,
+      "unmet": 5,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.566,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 5
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=square|colour=purple",
+      "kind": "same_style",
+      "support_shoppers": 5,
+      "comparable": 5,
+      "unmet": 5,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.566,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 5
+      }
+    },
+    {
+      "band": "medium",
+      "locks": "shape=square|colour=purple",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 5,
+      "comparable": 5,
+      "unmet": 5,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.566,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 5
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=aviator|colour=gold",
+      "kind": "same_style",
+      "support_shoppers": 5,
+      "comparable": 5,
+      "unmet": 5,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.566,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 5
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=aviator|colour=gold",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 5,
+      "comparable": 5,
+      "unmet": 5,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.566,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 5
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=rectangle|colour=gold",
+      "kind": "same_style",
+      "support_shoppers": 5,
+      "comparable": 5,
+      "unmet": 5,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.566,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 5
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=rectangle|colour=gold",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 5,
+      "comparable": 5,
+      "unmet": 5,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.566,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 5
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=square|colour=clear",
+      "kind": "same_style",
+      "support_shoppers": 5,
+      "comparable": 5,
+      "unmet": 5,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.566,
+        1.0
+      ],
+      "primary": {
+        "thin_assortment": 5
+      }
+    },
+    {
+      "band": "small",
+      "locks": "shape=square|colour=clear",
+      "kind": "same_style_cheaper",
+      "support_shoppers": 5,
+      "comparable": 5,
+      "unmet": 5,
+      "unmet_rate": 1.0,
+      "wilson95": [
+        0.566,
+        1.0
+      ],
+      "primary": {
+        "price_gap": 5
+      }
+    }
+  ],
+  "suppressed_lt_k": {
+    "groups": 120,
+    "requests": 280,
+    "unmet": 280
+  },
+  "unique_signatures": 601,
+  "wall_s": 4.6
+}

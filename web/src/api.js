@@ -34,6 +34,11 @@ export const api = {
   alternatives: (sid, original_id, locks) => call("POST", `/api/session/${sid}/alternatives`, { original_id, locks }),
   propose: (sid, body) => call("POST", `/api/session/${sid}/try-on/propose`, body),
   confirm: (sid, body) => call("POST", `/api/session/${sid}/try-on/confirm`, body),
+  handoffCreate: (sid, body) => call("POST", `/api/session/${sid}/handoff`, body),
+  handoffStatus: (hid) => call("GET", `/api/handoff/${hid}`),
+  handoffRevoke: (hid) => call("POST", `/api/handoff/${hid}/revoke`),
+  storeRedeem: (code) => call("POST", "/api/store/redeem", { code }),
+  storeObserve: (hid, body) => call("POST", `/api/store/handoff/${hid}/observe`, body),
   trends: () => call("GET", "/api/trends"),
   trace: (id) => call("GET", `/api/trace/${id}`),
 };

@@ -487,3 +487,34 @@ button.top-link:hover { background: var(--well); }
 .my-pair input { flex: 1; min-width: 0; height: 36px; padding: 0 10px; border: 1px solid var(--line-2); border-radius: 8px; font: inherit; }
 .pair-table { width: 100%; border-collapse: collapse; font-size: 14px; margin: 6px 0; }
 .pair-table td { padding: 4px 0; border-bottom: 1px solid var(--line); }
+
+/* Innovation 5: try these in store (sandbox) */
+.sandbox-tag { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; padding: 4px 10px; border-radius: 999px; background: var(--accent-soft); color: var(--blue-2); font-size: 13px; font-weight: 600; }
+.store-pick { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.store-pick-btn { width: 100%; display: grid; grid-template-columns: 72px minmax(0, 1fr) 24px; gap: 12px; align-items: center; padding: 6px 10px 6px 6px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; text-align: left; cursor: pointer; }
+.store-pick-btn:hover:not(:disabled) { border-color: var(--line-2); }
+.store-pick-btn.on { border-color: var(--blue); background: var(--accent-soft); }
+.store-pick-btn:disabled { opacity: .45; cursor: default; }
+.store-thumb { display: grid; place-items: center; height: 48px; border-radius: 8px; background: var(--well); overflow: hidden; }
+.store-thumb img { max-width: 100%; max-height: 44px; mix-blend-mode: multiply; }
+.store-thumb.big { height: 120px; } .store-thumb.big img { max-height: 110px; }
+.store-name { display: grid; font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.store-check { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--line-2); color: #fff; }
+.store-pick-btn.on .store-check { background: var(--blue); border-color: var(--blue); }
+.store-share { display: grid; gap: 2px; padding: 10px 12px; border-left: 3px solid var(--blue); background: var(--well); border-radius: 0 8px 8px 0; }
+.store-live { display: grid; gap: 12px; }
+.store-code { display: grid; justify-items: center; gap: 4px; padding: 22px 12px; border-radius: 14px; background: var(--navy); color: #fff; }
+.store-code .muted { color: #c8d7ec; }
+.store-code .code { font-size: 38px; letter-spacing: .12em; font-variant-numeric: tabular-nums; font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
+.store-notes { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.store-notes li { display: grid; gap: 2px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.store-desk .topbar { gap: 16px; }
+.store-desk .logo-text { font-size: 18px; }
+.desk-form { display: grid; gap: 14px; max-width: 380px; margin: 32px auto; padding: 24px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.field { display: grid; gap: 4px; }
+.field input, .field select { height: 40px; padding: 0 10px; border: 1.5px solid var(--line-2); border-radius: var(--r); font: inherit; color: var(--ink); background: #fff; }
+.field input:focus, .field select:focus { outline: 2px solid var(--blue); outline-offset: 1px; }
+.desk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); gap: 16px; margin: 16px 0; }
+.desk-frame { display: grid; gap: 8px; align-content: start; padding: 14px; border: 1px solid var(--line); border-radius: 14px; background: #fff; }
+.store-desk .topbar { justify-content: space-between; }
+.desk-tag { margin: 20px 0 12px; }

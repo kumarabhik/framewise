@@ -1,6 +1,6 @@
 # Framewise v2.1 — Final product and engineering design
 
-**Status:** FROZEN · 19 Dec 2026 · Track 02, Recommendation Engine · AI Engineer / Software Engineer  
+**Status:** FROZEN v2.1 · 19 Dec 2026 · v2.2 addendum (§16, post-hackathon, owner-requested 20 Dec) · Track 02, Recommendation Engine · AI Engineer / Software Engineer  
 **Owner:** Abhishek Kumar · solo baseline; optional team of 2–3  
 **Precedence:** this design supersedes earlier `designdoc.md`, `combined_design_doc.md` and the v2.1 freeze patch where they conflict. Platform rules and verified official track brief take precedence. Do not reopen architecture for another paper review. Change only on evidence, with an entry in `docs/DECISIONS.md`.
 
@@ -321,3 +321,123 @@ Final checklist literally in roadmap.md: new data one command, eval output cost/
 15. User-pasted platform prompts, review decisions, prior design and locally generated synthetic data. These are authoritative for our planning, not proof of official dataset schema.
 
 Open before official run: exact track numerical cap(s), band policy, standard baseline definitions/metrics, official practice split, data and cloud permissions, availability of stock/article assets, Rx/optical rule review. Ask mentor at kickoff; don't wait to build fixture. No actual model training or measured benchmark from this document. Evidence, not speculative review, drives next revision.
+
+## 16. Post-hackathon extensions (v2.2 addendum)
+
+Added on 20 Dec 2026 at the owner's request, from `combined_design_doc.md`. Sections 1–15 are unchanged, and every hard invariant still holds: strict band, the 4 lock keys, the independent guard, no Rx invention, Engine A separate. Each item has a `docs/DECISIONS.md` entry. Numbers are measured unless marked otherwise.
+
+### 16.1 Filters: multi-select "Only" and clearing a size
+
+- **Restrictions:** `Restrictions` gains `allows: {attr: [values]}` for the 4 lock keys.
+  - A frame passes when `value(attr) ∈ allows[attr]` for every attribute with an allow set. Unknown values never pass.
+  - Locks are the single-value case. An allow on an excluded value goes to REVIEW.
+- **Enforcement:** the guard, the top-ten verifier (`ALLOW_VIOLATION:{attr}`), the swap checker and the search merge (`QUERY_OUTSIDE_SAVED_ALLOW`) enforce it independently.
+- **`clear_size_band`:** a guarded preference event.
+  - It returns to the recorded size when there is one (`band_source = recorded`), otherwise to "choose a size". No ranking happens without a band.
+  - A recorded size cannot be cleared from the UI.
+- **Acceptance:** tap again undoes; no silent relaxation; 18 tests (`test_allow_filters.py`, `test_size_clear.py`).
+
+### 16.2 "More variety" view (MMR, optional, not official)
+
+Eligible pool `P` = top 50 by Engine A score `s(i)`, min–max normalised. Greedy selection of 10:
+
+`next = argmax_{i ∈ P∖S} [ λ·s(i) − (1−λ)·max_{j ∈ S} sim(i, j) ]`, where `sim(i, j) = Σ_a w_a·[a_i = a_j]`.
+
+- **Weights:** shape .35, colour .30, material .20, frame type .15. Unknown values are not equal to anything.
+- **λ:** default 0.8. At λ = 1 the view reproduces the official list (asserted).
+- **Snapshot:** stored as `mmr:global_popularity:lam=…` and verified like any top ten.
+- **Validation ablation:**
+  - Fixture, λ = 0.8: Hit@10 0.1731 vs 0.1770, Δ −0.004 [−0.011, +0.003].
+  - Odin, λ = 0.8: Δ −0.003 [−0.008, +0.001].
+  - λ = 0.6 is significantly worse. This view never replaces the official ranking.
+
+### 16.3 Innovation 2: smallest change to see more (combined doc §5)
+
+When fewer than 10 frames are eligible, `propose_relaxations(snapshot, band, restrictions)` returns two things:
+
+- **`blocked_by`:** frames that fail exactly one constraint.
+- **One-change offers:**
+  - `raise_budget` to the exact minimum price that adds frames.
+  - `also_allow`: one more value for an Only attribute, keeping exclusions.
+
+Rules: it never changes the band, removes a Hide, combines several changes or relies on unknown values. Every offer is re-checked with `passes()`, and applying one is a normal guarded write the shopper taps.
+
+- **Lane B oracle:** 240 sessions, 356 offers, 0 violations, false "no fix" 0/182, 3/3 mutations caught.
+
+### 16.4 Grounded comparisons (Innovations 1 and 4, factual subsets)
+
+- **Swap differences:** alternatives show differences computed only from values both frames have, for example "₹200 more · bridge 2 mm narrower". Price comes first, plus at most 2 size facts. They are shown instead of match percentages.
+- **"Compare with my pair":** parses the arm code `lens □ bridge temple` with ranges lens 30–70, bridge 10–30, temple 110–165 mm.
+  - It rejects the wrong order and shows per-measurement differences, or "Not listed".
+  - No fit score or comfort claim. Stored in the browser only.
+- **Scale check:** size-picker drawings are measured against band mm medians with 2% tolerance. Lane B's test found a 15.1% oversize on phones, which is now fixed.
+
+### 16.5 Innovation 5: "Try these in store" handoff (labelled sandbox; combined doc §8, §10)
+
+No real store, stock or appointment. A one-use code moves 1–3 verified frames from the shopper to a synthetic associate (`STORE-…`, a role label, not authentication).
+
+```mermaid
+stateDiagram-v2
+  [*] --> ISSUED: create (owner, confirmed, current revision, 1–3 offered in-band SKUs, idempotency key)
+  ISSUED --> REVOKED: owner revokes
+  ISSUED --> EXPIRED: 15 min (derived)
+  ISSUED --> REDEEMED: STORE- associate, valid unexpired code
+  REDEEMED --> REDEEMED: observations (redeemer only, 4 h window)
+```
+
+- **Shared fields:** frame ids and the size band only. Never name, Rx or other filters.
+- **Code:** 8 characters from a 31-symbol alphabet with no 0/O/1/I/L (31⁸ ≈ 8.5·10¹¹). It is shown once; only `sha256` is stored, and it never appears in traces. A replay returns the same handoff without the code. One active code per session.
+- **Redeem:** one associate. The same associate replays; anyone else gets `ALREADY_REDEEMED`. After 5 failed redeems in 15 minutes the associate is `RATE_LIMITED`, even with a correct code.
+- **Observation `(offered, outcome, scanned, reason, stage, issue, liked)`:**
+  - `tried` requires scanned = offered.
+  - `substituted` requires scanned ≠ offered, a known SKU and a reason from {size, colour unavailable; shopper request; other}.
+  - `unavailable` carries no fit data.
+  - Issues are fit words only, with nothing clinical. Stage: before or after adjustment, or not recorded.
+  - The outcome attaches to the scanned variant. A missing response is unknown, not negative.
+- **Corrections:** append-only. A record is idempotent by `event_id`; a correction must `supersede` (at most once, same handoff and frame), and the original is kept.
+- **Database backstop:** CHECK constraints on every enum, `REDEEMED ⇒ redeemed_by and redeemed_at set`, and a partial unique index giving one live root per (handoff, offered frame). Together with the unique `supersedes`, there is one correction chain per frame even if the guard is bypassed. Older databases are rebuilt on open.
+- **Brute-force limits:** 5 BLOCKed redeems per associate in 15 minutes (lost races and `ALREADY_REDEEMED` count). Separately, 50 wrong codes across all associates in 15 minutes gives `RATE_LIMITED_GLOBAL`, so rotating `STORE-` ids cannot reset it. A single bad actor can pause all desks, which is accepted for a sandbox.
+- **Identity:** X-Actor is trusted, so this needs real authentication before any real store.
+- **Boundaries:** observations never feed Engine A or any ranker; any future learning use needs owner approval. "Forget my data" deletes handoffs and observations.
+- **Acceptance:** 16 tests (`test_handoff.py`) including a guard mutation. The browser flow passes at 1440 and 400 px. Lane B N3 attack suite: 44 passed + 6 strict xfails, whose 4 findings were fixed on 20 Dec (see DECISIONS).
+
+### 16.6 Unmet-demand report (combined doc §6; offline, validation split only)
+
+Each validation purchase gives two requests: the same style (shape + colour, in the purchased band), and the same style cheaper (budget = price − ₹1). A request is unmet when it gets fewer than 10 frames. Each unmet request gets exactly one class, in this precedence:
+
+`incomplete → retrieval → stock (UNCHECKED, 0) → evidence → price → thin_assortment → potential_design`
+
+- **evidence:** only when frames with unknown facts could change the answer.
+- **thin_assortment:** 1–9 frames, all shown, with no budget fix.
+- **potential_design:** no catalogue frame meets band + locks at any price.
+
+Groups are reported only with support ≥ 5, with no shopper or frame ids. Labelled SYNTHETIC/UNVERIFIED, not a forecast.
+
+- **Odin, cheaper variant:** 1,481 unmet, of which 1,262 price, 149 evidence and 70 incomplete.
+- **Retrieval gaps:** 0 on both datasets.
+- **Storage:** Odin group tables stay in the gitignored `artifacts/`, because they are derived from restricted catalogue data.
+
+### 16.7 Learning experiments (offline only, nothing auto-deployed)
+
+- **Pairwise session learner (L1–L4):** the replay gate passed 1 of 3 checks on the fixture and 0 of 3 on Track 2. The registry stays PENDING with nothing approved.
+- **LinUCB (synthetic):** cumulative regret 7.06 vs additive 7.68 vs popularity 9.36.
+- **ALS:** every candidate fails the promotion gate. The Track 2 blend is +0.57 pp [+0.33, +0.77] overall and +1.46 pp warm; a warm-only gate needs an owner decision.
+- **Rule:** the champion stays conditional popularity under the §5.4 gate.
+
+### 16.8 Provider and runtime
+
+- **Planner:** the typed planner can use Groq (`openai/gpt-oss-120b`) for ambiguous search text only.
+  - It uses a shared client, an 8 s connect timeout and a warm-up call. Injection markers and Rx/email-like text stay local, and the deterministic parser is the fallback.
+  - Measured: 6/6 safe queries at 0.5–0.95 s, about 595 tokens in and 230 out. Cost is UNMEASURED.
+  - This replaces Bedrock in §7 for the post-hackathon build only. The rules in §7 still apply unchanged.
+- **API:** the web API serialises skill calls on one re-entrant lock, because one sqlite connection is shared across threads.
+
+### 16.9 Still deferred
+
+- **Not built, for lack of data:**
+  - Innovation 3: contour shape search (no outlines).
+  - A calibrated live try-on preview.
+  - A comfort or weight model (no weights or outcome labels).
+- **Not done, pending approval:**
+  - An optician-approved lens estimate (no optician scope approved).
+  - Real store, stock or booking integration.
