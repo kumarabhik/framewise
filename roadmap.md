@@ -62,18 +62,18 @@ Read [design_doc.md](design_doc.md), [system.md](system.md) and [agents.md](agen
 ## 13:45–14:15 | Fashion extension [P1; cut first]
 
 - [ ] Three permitted fashion articles: URL, date, evidence excerpt/claim; no current trend used to predict historical purchases. — *CUT with fashion extension (D23).*
-- [ ] Normalize shape/colour/material/type conjunctions. Match exact catalogue attributes, attach verified IDs or show zero catalogue matches / unknown data. — *CUT with fashion extension (D23).*
-- [ ] Display source-backed tags and catalogue gaps in separate view. — *CUT with fashion extension (D23).*
+- [x] Normalize shape/colour/material/type conjunctions. Match exact catalogue attributes, attach verified IDs or show zero catalogue matches / unknown data. — *CUT with fashion extension (D23).* *Post-hackathon 20 Dec: done from organiser Track 2 trend posts (`track2/trends.py`): 42 themes, 9 with zero catalogue matches, unknown momentum labelled; DECISIONS 2026-12-20 trends entry.*
+- [x] Display source-backed tags and catalogue gaps in separate view. — *CUT with fashion extension (D23).* *Post-hackathon 20 Dec: web Trends page (`/api/trends`), dated post excerpts as evidence, gaps + price × size grid; separate from picks.*
 - [x] If time/permissions unavailable, show clearly labelled authored mock only or cut feature; never invent real sources. — *Fashion extension **CUT** (no permitted sources; no invented articles). D23.*
-- [ ] Run regression and ensure trend toggle never alters official rank export. — *CUT with fashion extension (D23).*
+- [x] Run regression and ensure trend toggle never alters official rank export. — *CUT with fashion extension (D23).* *Post-hackathon 20 Dec: AST no-import test + `recommend_frames` unchanged after trends run; full suite 358 pass; eval 24/24 + 24/24, 0 blockers.*
 
 ## 14:15–15:15 | Release-quality evaluation [P0]
 
 - [x] Execute 20 independently labelled full shopper tasks. Save expected/actual output, severity and success (target >=18/20, zero blockers). Correct denial/review counts as successful expected outcome. — *`tests/journeys/T01–T20` from `shopper_tasks.csv`: **20/20 pass, 0 blockers** (+DIRTY01). Expectations assert abstain reasons; mutation (allow_cylinder=true) is caught by T16. Labels written by the builder, not independent: disclosed.*
-- [ ] Separately test dirty input, poisoned action, stale snapshot, conflicting Rx, unsupported lenses, missing stock, one-eye worsening, all locks no match, duplicate action. — *mostly covered: `tests/test_adversarial.py` (concurrent/duplicate confirm, stale proposal, cross-owner replay/reads, stale review, injection/PII/unsupported text), Rx unit traps → ASK, all-locks no-match (T18), missing stock (T09). Gap: no dedicated one-eye-worsening mutation test.*
+- [x] Separately test dirty input, poisoned action, stale snapshot, conflicting Rx, unsupported lenses, missing stock, one-eye worsening, all locks no match, duplicate action. — *mostly covered: `tests/test_adversarial.py` (concurrent/duplicate confirm, stale proposal, cross-owner replay/reads, stale review, injection/PII/unsupported text), Rx unit traps → ASK, all-locks no-match (T18), missing stock (T09). Gap closed: `tests/test_core.py::test_swap_checker_catches_one_eye_worsening` (generator claims a valid alternative that worsens one eye → EYE_WORSENS), rerun 20 Dec, passes.*
 - [x] Save independent failure autopsy and regression. Show trace and replay fixture, not raw private data. — *14:00: external review predicted double consumption; reproduced (2 actions/1 proposal), saved `tests/regressions/pending/REG-ADV01-20261219T082521Z.json` (redacted, PENDING owner review), fixed (D25), ADV01 + concurrency test pass. Live-model failures on DIRTY01/R22 → semantic cross-check (D27).*
 - [x] Measure latency P50/P95 and cost per 1,000 attempted/completed sessions; disclose denominators, unknown pricing, cold/warm and network/provider. — *`python -m framewise bench`, n=120 attempted=completed: fixture p50 177 / p95 272 ms; ODIN p50 192 / p95 356 ms (warm, local, no network). Provider tokens 0 → ₹0 per 1k; compute UNMEASURED.*
-- [ ] Check official hard caps in code if confirmed; otherwise mark UNVERIFIED, don't claim official pass. Only approved/synthetic inputs in external tools.
+- [x] Check official hard caps in code if confirmed; otherwise mark UNVERIFIED, don't claim official pass. Only approved/synthetic inputs in external tools. — *Post-hackathon 20 Dec (Lane B, B1): `evals/caps.py`; all caps UNVERIFIED (no official values); no pass claimed.*
 - [x] Freeze champion and policy/config. Run final held-out test once with unchanged pipeline; report all-request and attainable-only separately, cold/warm, no fabricated official score. — *14:50 IST, once: ODIN 0.0804 (unconstrained), fixture 0.1668 all-request / 0.1708 attainable (constrained), cold/warm reported, 0 violations, 0 blockers. system.md §9.12.*
 - [x] Save report, traces, tests, benchmark and decision log; check Git cleanliness. — *15:35 IST: `artifacts/release/RELEASE_INDEX.md` indexes the release-candidate evals (fixture and ODIN: 24/24, 0 blockers, exit 0), held-out, bench, economics, demo output, traces and tests (146). Read-only scan: 92-file push list, no secrets or restricted data. The owner checks Git cleanliness in the real repo.*
 
@@ -109,26 +109,26 @@ Do not count these as judged unless available before deadline and legitimately s
 
 ### +0–60 min | Medium scope robustness
 
-- [ ] Full schema adapter for official data if permitted; unknown-column and missing geometry stress tests.
-- [ ] Expand eval to 50+ unseen task fixtures with subgroup coverage and data perturbations.
-- [ ] Calibrate/session preference update using explicit positive and negative clicks, bounded weights; report impact on a separate session-ranking view.
-- [ ] Profile vectorized scoring and cached local features; verify no leakage, measure speed.
-- [ ] Add opt-in preferences persistence and owner-scoped forget workflow.
+- [x] Full schema adapter for official data if permitted; unknown-column and missing geometry stress tests. — *Post-hackathon 20 Dec (Lane B B0/B3): Track 2 adapter (`data/adapter.py`, `tests/test_adapter_track2.py`); renamed `frame_size` → exit 2 naming the column (`docs/agent_b/CLEAN_RUN_TRACK2.md`).*
+- [x] Expand eval to 50+ unseen task fixtures with subgroup coverage and data perturbations. — *Post-hackathon 19 Dec (3c92c0e): `framewise perturb`, 67 seeded tasks in 9 families incl. 4 perturbed datasets, 67/67, 0 blockers. Self-written, not independent (DECISIONS 19 Dec 20:05).*
+- [x] Calibrate/session preference update using explicit positive and negative clicks, bounded weights; report impact on a separate session-ranking view. — *`feedback.session_rank` (arm B only) + Lane B B5: weights bounded (w_session ≤ 0.5), SIMULATED clicks, +0.011 [0.008, 0.014] taste-match at 0.15, control ≈ 0; official list unchanged under test (`docs/agent_b/FEEDBACK_RERANK.md`).*
+- [x] Profile vectorized scoring and cached local features; verify no leakage, measure speed. — *Lane B B4: Track 2 build_features 233 s → 4.8 s, outputs identical, leakage check passed; app rank p95 ≤ 1.1 ms (`docs/agent_b/PROFILE.md`).*
+- [x] Add opt-in preferences persistence and owner-scoped forget workflow. — *Post-hackathon 19 Dec (e52a554): guarded propose/confirm forget, atomic, idempotent (`privacy.py`, 14 tests); only explicitly confirmed budget persists across the same owner's sessions.*
 
 ### +60–120 min | High scope / bonus
 
-- [ ] Permissioned semantic article/catalogue retrieval with cached Titan or local embeddings; compare against exact tags; retain only measurable improvement.
-- [ ] Optional content retrieval or ALS exploration, ablation against champion; cold fallback required.
-- [ ] Saved trend gap export by attribute combination and price/size segment, sourced and without hallucinated matches.
+- [x] Permissioned semantic article/catalogue retrieval with cached Titan or local embeddings; compare against exact tags; retain only measurable improvement. — *Post-hackathon 19 Dec (69b72bb): hybrid `ai_search`, local MiniLM/TF-IDF; held-out: explicit hybrid = exact (0.56), vague 0.34 → 0.72; semantic used only for ordering, never filtering. Synthetic, n small.*
+- [x] Optional content retrieval or ALS exploration, ablation against champion; cold fallback required. — *Post-hackathon 20 Dec (Lane B M2, `docs/agent_b/ALS_ABLATION.md`): validation only, cold → champion. Fixture: content −4.4 pp, ALS −3.1 pp, blend −1.6 pp; Track 2: content −0.30, ALS −0.02, blend +0.57 pp [+0.33, +0.77] (< 1 pp bar). All FAIL the gate → champion kept, nothing registered.*
+- [x] Saved trend gap export by attribute combination and price/size segment, sourced and without hallucinated matches. — *Post-hackathon 20 Dec: `track2/trends.py` writes themes.json (42 themes, 9 gaps, price × size segments, dated post evidence); Trends page shows it.*
 - [ ] Visual swap comparison with actual licensed frame assets if available, no fake inventory or clinical result.
-- [ ] Compare explicit-feedback-only session reranking; don't alter official rank unexpectedly.
+- [x] Compare explicit-feedback-only session reranking; don't alter official rank unexpectedly. — *Lane B B5 weight grid with taste-blind control; `test_official_recommend_frames_unchanged_by_feedback`.*
 
 ### +120–180 min | Bonus experiments
 
-- [ ] Batch/incremental preference learning simulation with immutable chronological holdouts; no autonomous retrain/deploy.
-- [ ] Context-aware bandit / LinUCB simulation only if logged propensities or explicitly synthetic, report offline limitations.
-- [ ] Diversity/MMR optional product view with separate accuracy/diversity ablation (not official list by default).
-- [ ] Richer audit UI, suggested regression review, export redacted failure case.
+- [x] Batch/incremental preference learning simulation with immutable chronological holdouts; no autonomous retrain/deploy. — *Post-hackathon 20 Dec (Lane B L1–L4, `docs/agent_b/LEARNING.md`): pairwise session learner + 5-round SIMULATED study; chronological replay on real purchases (gate passed 1/3 fixture, 0/3 Track 2); gated registry, human approve/rollback, nothing auto-promoted; 482 pass.*
+- [x] Context-aware bandit / LinUCB simulation only if logged propensities or explicitly synthetic, report offline limitations. — *Lane B M1 (`docs/agent_b/BANDIT.md`), SYNTHETIC: cumulative regret LinUCB α=0.1 7.06 vs additive 7.68 vs popularity 9.36, but overlap with official ≈ 0.1; IPS/SNIPS only on our own synthetic logger; no real-traffic claim; serves nothing.*
+- [x] Diversity/MMR optional product view with separate accuracy/diversity ablation (not official list by default). — *Post-hackathon 20 Dec (Lane A): `rank/diversity.py`, skill `diverse_picks`, web toggle "More variety"; λ=1 reproduces the official list exactly. Validation ablation (`evals/diversity_eval.py`): λ=0.8 Hit@10 −0.004 [−0.011, +0.003] fixture / −0.003 [−0.008, +0.001] ODIN with lower intra-list similarity; λ≤0.6 costs significant Hit@10. Official list unchanged (test).*
+- [x] Richer audit UI, suggested regression review, export redacted failure case. — *Dashboard tab "Failures & redacted export" (3c92c0e); `framewise regression approve --reviewer` for human review; no auto-fix.*
 - [ ] Optician-approved aperture-aware lens estimate or actual lens/inventory quote integration only with verified geometry, permissions and review; otherwise leave deferred.
 
 ## Cut policy

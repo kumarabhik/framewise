@@ -31,6 +31,7 @@ CREATE TABLE IF NOT EXISTS experiment_event (
 """
 MODEL = {"A": "global_popularity", "B": "personalized_v0"}
 FEEDBACK_EVENTS = {"click", "like", "dislike", "shortlist"}
+SESSION_LEARNERS = ("additive", "pairwise")       # L1: pairwise logistic learner (framewise.learning.pairwise)
 
 
 def bucket(shopper_id: str, experiment_id: str = EXPERIMENT_ID) -> str:
@@ -39,10 +40,15 @@ def bucket(shopper_id: str, experiment_id: str = EXPERIMENT_ID) -> str:
 
 
 class Experiment:
-    def __init__(self, app, experiment_id: str = EXPERIMENT_ID, data_label: str = "DEMO_SYNTHETIC"):
+    def __init__(self, app, experiment_id: str = EXPERIMENT_ID, data_label: str = "DEMO_SYNTHETIC",
+                 session_learner: str = "additive"):
+        if session_learner not in SESSION_LEARNERS:
+            raise ValueError(f"session_learner must be one of {SESSION_LEARNERS}")
         self.app, self.eid, self.label = app, experiment_id, data_label
+        self.session_learner = session_learner          # arm B session view only; default unchanged (additive)
         self.app.repo.conn.executescript(DDL)
         self._chal = None
+        self._enc = None
 
     def assign(self, shopper_id: str) -> str:
         r = self.app.repo.one("SELECT variant FROM experiment_assignment WHERE experiment_id=? AND shopper_id=?",
@@ -59,7 +65,8 @@ class Experiment:
         if self._chal is None:
             from framewise.rank.personalized import PersonalizedRanker
             ds = self.app.ds
-            self._chal = PersonalizedRanker(ds.catalog, self.app.cfg).fit(ds.purchases, ds.shoppers)
+            # past-only: never let the demo arm see test-split (post-cutoff) purchases
+            self._chal = PersonalizedRanker(ds.catalog, self.app.cfg).fit(ds.history_before("test"), ds.shoppers)
         return self._chal
 
     def recommend(self, actor: str, sid: str) -> dict[str, Any]:
@@ -72,6 +79,7 @@ class Experiment:
         v = self.assign(s["shopper_id"])
         s = dict(s, session_id=sid)
         r = Restrictions(locks=s["locks"], exclusions={k: list(x) for k, x in s["exclusions"].items()},
+                         allows={k: list(x) for k, x in s.get("allows", {}).items()},
                          budget_max=s["budget"])
         from framewise.flags import enabled
         evs, fallback = [], None
@@ -121,8 +129,19 @@ class Experiment:
             "AND event IN ('click','like','shortlist','dislike')", (self.eid, actor, s["session_id"]))]
         cat = self.app.ds.catalog.set_index("frame_id")
         attrs_of = cat[["shape", "colour", "material", "frame_type"]].to_dict("index")
+        session_fn = None
+        if self.session_learner == "pairwise":  # L1: learn from explicit comparisons among frames SHOWN here
+            from framewise.learning.features import FrameEncoder
+            from framewise.learning.pairwise import PairwiseLearner, pairs_from_events
+            if self._enc is None:
+                self._enc = FrameEncoder.fit(self.app.ds.catalog)
+            shown = [e["frame_id"] for e in self.app.repo.all(
+                "SELECT frame_id FROM experiment_event WHERE experiment_id=? AND owner=? AND session_id=? "
+                "AND event='impression' ORDER BY rowid", (self.eid, actor, s["session_id"]))]
+            session_fn = PairwiseLearner(self._enc).fit_pairs(
+                pairs_from_events(evs, list(dict.fromkeys(shown)))).scores
         ids, why, comps = session_rank(chal, s["shopper_id"], s["band"], r, evs, attrs_of,
-                                       top_k=self.app.cfg.scoring.top_k)
+                                       top_k=self.app.cfg.scoring.top_k, session_fn=session_fn)
         res = chal.rank_for(s["shopper_id"], s["band"], r, top_k=self.app.cfg.scoring.top_k)  # underfill reason
         from framewise.budget import past_prices, soft_price_order, suggested_range
         soft = suggested_range(past_prices(self.app.ds.purchases, self.app.ds.catalog, s["shopper_id"],

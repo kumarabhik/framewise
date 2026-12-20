@@ -12,11 +12,19 @@ from pydantic import BaseModel, ConfigDict, Field
 TRUTHY = {"1", "true", "yes", "on"}
 
 
+GROQ_DEFAULT_MODEL = "openai/gpt-oss-120b"  # llama-3.3-70b-versatile returned 404 for our key on 20 Dec
+
+
 class ProviderConfig(BaseModel):
-    """Bedrock settings. Disabled unless config or FRAMEWISE_BEDROCK_ENABLED turns it on."""
+    """Planner provider settings (Bedrock or Groq). Disabled unless config/env turns it on.
+
+    Groq: FRAMEWISE_PROVIDER=groq plus a non-empty GROQ_API_KEY. The key itself is never stored here;
+    only the NAME of the env variable, read at call time."""
 
     model_config = ConfigDict(extra="ignore")
 
+    name: str = "bedrock"  # bedrock | groq
+    api_key_env: str | None = None
     enabled: bool = False
     region: str | None = None
     model_id: str | None = None
@@ -33,7 +41,9 @@ class ProviderConfig(BaseModel):
 def load_dotenv(path: str | Path = ".env") -> list[str]:
     """Load KEY=VALUE lines into os.environ without overriding values already set.
 
-    Holds only non-secret settings (profile, region, model id). Credentials stay in ~/.aws.
+    Holds settings (profile, region, model id) and, if the owner adds it, GROQ_API_KEY. .env is git-ignored;
+    the key is read from os.environ at call time and never written to config, traces or reports.
+    AWS credentials stay in ~/.aws.
     """
     path = Path(path)
     if not path.is_file():
@@ -85,6 +95,12 @@ def provider_config(raw: dict[str, Any], env: dict[str, str] | None = None) -> P
         section["region"] = region
     if env.get("FRAMEWISE_BEDROCK_MODEL_ID"):
         section["model_id"] = env["FRAMEWISE_BEDROCK_MODEL_ID"]
+    if env.get("FRAMEWISE_PROVIDER", section.get("name", "bedrock")).strip().lower() == "groq":
+        section.update(name="groq", api_key_env="GROQ_API_KEY", region=None,
+                       model_id=env.get("FRAMEWISE_GROQ_MODEL") or section.get("groq_model") or GROQ_DEFAULT_MODEL,
+                       enabled=bool(env.get("GROQ_API_KEY", "").strip()))
+    if env.get("ENABLE_BEDROCK", "1").strip().lower() in {"0", "false", "no", "off"}:
+        section["enabled"] = False  # kill switch for ANY planner provider; can only disable
     return ProviderConfig.model_validate(section)
 
 
@@ -164,7 +180,7 @@ class OpticalCfg(_M):
 class ActionCfg(_M):
     mode: str = "sandbox"
     policy_version: str = "guard-v1"
-    allowed_actions: list[str] = Field(default_factory=lambda: ["try_on_request"])
+    allowed_actions: list[str] = Field(default_factory=lambda: ["try_on_request", "store_handoff"])
     confirmation_ttl_seconds: int = 900
     stock_status_default: str = "unchecked"
 

@@ -89,7 +89,8 @@ class Framewise:
         return v.data["session"] if v.allowed else None
 
     def _restrictions(self, s: dict) -> Restrictions:
-        return Restrictions(locks=s["locks"], exclusions=s["exclusions"], budget_max=s["budget"])
+        return Restrictions(locks=s["locks"], exclusions=s["exclusions"], allows=s.get("allows", {}),
+                            budget_max=s["budget"])
 
     def _rx(self, s: dict) -> Optional[dict]:
         if not s.get("active_rx_id"):
@@ -144,7 +145,8 @@ class Framewise:
         from framewise.budget import budget_context, past_prices
         prices = past_prices(self.ds.purchases, self.ds.catalog, s["shopper_id"], datetime.fromisoformat(s["created_at"]))
         return SkillResult(status=Status.OK, data={"session_id": sid, "revision": s["revision"], "band": s["band"],
-                                                   "locks": s["locks"], "exclusions": s["exclusions"],
+                                                   "locks": s["locks"], "exclusions": s["exclusions"], "allows": s.get("allows", {}),
+                                                   "band_source": s.get("band_source"),
                                                    "budget": s["budget"], "budget_source": s.get("budget_source"),
                                                    "budget_context": budget_context(self.ds.shopper_row(s["shopper_id"]),
                                                                                     prices, s["budget"],
@@ -194,7 +196,7 @@ class Framewise:
                 return self._done(tr, Status.NO_MATCH, {"frame_ids": [], "verifier": chk.model_dump(),
                                                         "underfill_reason": res.underfill_reason}, [res.underfill_reason or "NO_ELIGIBLE_ITEMS"])
             reasons = {f: [f"{self.counts.get(f, 0)} past purchases in catalogue history (popularity rank)",
-                           f"Matches your size band: {s['band']}" + ("; meets your active filters" if (r.locks or r.exclusions or r.budget_max) else "")]
+                           f"Matches your size band: {s['band']}" + ("; meets your active filters" if (r.locks or r.exclusions or r.allows or r.budget_max) else "")]
                        for f in res.frame_ids}
             snap_id = new_id("sn")
             with tr.step("persist_snapshot") as st, self.repo.tx() as c:
@@ -207,6 +209,74 @@ class Framewise:
             root.out = {"snapshot_id": snap_id, "n": len(res.frame_ids)}
             return self._done(tr, Status.OK, {
                 "snapshot_id": snap_id, "frame_ids": res.frame_ids, "reasons": reasons, "model": used,
+                "band": s["band"], "revision": s["revision"], "underfill_reason": res.underfill_reason,
+                "verifier": chk.model_dump(), "stock_status": self.cfg.action.stock_status_default})
+
+    def suggest_relaxations(self, actor: str, sid: str) -> SkillResult:
+        """Read-only: one-change offers that bring results back when filters leave fewer than top_k frames.
+        Never offers a size change or removing a "Hide". Applying an offer is a normal guarded, confirmed write."""
+        from framewise.relax import propose_relaxations
+        tr = self._tracer()
+        with tr.step("suggest_relaxations") as root:
+            s = self._state(actor, sid)
+            if not s:
+                root.status = "BLOCK"
+                return self._done(tr, Status.BLOCK, reasons=["NOT_OWNER"])
+            if s["band"] is None:
+                return self._done(tr, Status.ASK, {"offers": []}, ["SIZE_BAND_UNKNOWN"])
+            res = propose_relaxations(self.snap, s["band"], self._restrictions(s), self.cfg.scoring.top_k)
+            root.out = {"eligible_now": res["eligible_now"], "offers": len(res["offers"])}
+            return self._done(tr, Status.OK, {**res, "revision": s["revision"], "band": s["band"]})
+
+    def diverse_picks(self, actor: str, sid: str, lam: float = 0.8) -> SkillResult:
+        """Optional "More variety" view (MMR over the same eligible pool). Separate from `recommend_frames`,
+        which never reads it; same band/filters, same independent verifier, own labelled snapshot."""
+        from framewise.rank.diversity import check_lambda, diverse_rank, intra_list_similarity
+        tr = self._tracer()
+        with tr.step("diverse_picks", lam=lam) as root:
+            try:
+                lam = check_lambda(lam)
+            except ValueError:
+                return self._done(tr, Status.BLOCK, reasons=["INVALID_LAMBDA"])
+            s = self._state(actor, sid)
+            if not s:
+                root.status = "BLOCK"
+                return self._done(tr, Status.BLOCK, reasons=["NOT_OWNER"])
+            if s["band"] is None:
+                return self._done(tr, Status.ASK, {"frame_ids": []}, ["SIZE_BAND_UNKNOWN"])
+            r = self._restrictions(s)
+            rx = self._rx(s)
+            rxg = rx_group(rx.get("sph_od"), rx.get("sph_os"), self.cfg) if rx else "missing|missing"
+            base = self.champion if self.champion in ("global_popularity", "conditional_popularity") else "global_popularity"
+            with tr.step("mmr_rank", model=base) as st:
+                res = diverse_rank(self.models[base], s["band"], rxg, r, self.cfg.scoring.top_k, lam)
+                st.out = {"n": len(res.frame_ids), "eligible": res.eligible_count}
+            with tr.step("verify_top10") as st:
+                chk = verify_top10(res.frame_ids, s["band"], r, self.snap, self.cfg.scoring.top_k)
+                st.verifier = chk.model_dump()
+                st.status = "OK" if chk.passed else "FAIL"
+            if not chk.passed:
+                root.status = "BLOCK"
+                return self._done(tr, Status.BLOCK, {"frame_ids": [], "verifier": chk.model_dump()}, ["VERIFIER_FAILED_ABSTAIN"])
+            if not res.frame_ids:
+                return self._done(tr, Status.NO_MATCH, {"frame_ids": [], "underfill_reason": res.underfill_reason},
+                                  [res.underfill_reason or "NO_ELIGIBLE_ITEMS"])
+            reasons = {f: [f"{self.counts.get(f, 0)} past purchases in catalogue history",
+                           "Picked for variety: differs in style from the frames above it (shape, colour, material, type)"]
+                       for f in res.frame_ids}
+            rows = [{k: getattr(self.snap.get(f), k) for k in ("shape", "colour", "material", "frame_type")}
+                    for f in res.frame_ids]
+            snap_id = new_id("sn")
+            with tr.step("persist_snapshot") as st, self.repo.tx() as c:
+                self.repo.insert(c, "recommendation_snapshot", {
+                    "snapshot_id": snap_id, "session_id": sid, "revision": s["revision"],
+                    "catalog_version": self.catalog_version, "model": res.model, "policy": self.cfg.size_policy.version or "",
+                    "band": s["band"], "frame_ids": dumps(res.frame_ids), "reasons": dumps(reasons),
+                    "verifier": dumps(chk.model_dump()), "created_at": now()})
+                st.effect_id = snap_id
+            return self._done(tr, Status.OK, {
+                "snapshot_id": snap_id, "frame_ids": res.frame_ids, "reasons": reasons, "model": res.model,
+                "view": "variety", "lambda": lam, "intra_list_similarity": intra_list_similarity(rows),
                 "band": s["band"], "revision": s["revision"], "underfill_reason": res.underfill_reason,
                 "verifier": chk.model_dump(), "stock_status": self.cfg.action.stock_status_default})
 
@@ -237,6 +307,8 @@ class Framewise:
                         "confirmed": 1, "created_at": now()})
                     if op["kind"] == "size_band":
                         c.execute("UPDATE session SET declared_band=? WHERE session_id=?", (op["value"], sid))
+                    elif op["kind"] == "clear_size_band":  # back to the recorded size, or none -> ask for a size
+                        c.execute("UPDATE session SET declared_band=NULL WHERE session_id=?", (sid,))
                     rev = self._bump(c, sid)
                     if op["kind"] in ("budget", "clear_budget"):  # budget is shopper-wide: stale-out the owner's other tabs
                         for o in c.execute("SELECT session_id FROM session WHERE session_id<>? AND owner=? AND shopper_id="
@@ -308,7 +380,8 @@ class Framewise:
                 snapshot_id = snp["snapshot_id"]
             elif selection_source != "catalogue":
                 return self._done(tr, Status.BLOCK, reasons=["INVALID_SELECTION_SOURCE"])
-            r = Restrictions(locks=eff_locks, exclusions=s["exclusions"], budget_max=s["budget"])
+            r = Restrictions(locks=eff_locks, exclusions=s["exclusions"], allows=s.get("allows", {}),
+                             budget_max=s["budget"])
             rx = self._rx(s)
             with tr.step("swap_search") as st:
                 res = swap_search(original_id, s["band"], eff_locks, r, rx, self.ds.catalog, self.cfg,
@@ -459,7 +532,7 @@ class Framewise:
     def interpret_text(self, actor: str, sid: str, text: str) -> SkillResult:
         """Messy style text -> PROPOSED typed preference ops. Never writes; user confirms each op via
         update_preferences (guarded). One bounded Bedrock call if enabled, else deterministic parser."""
-        from framewise.planner import BedrockPlanner, PlanCheck, validate_plan
+        from framewise.planner import PlanCheck, make_planner, validate_plan
         from framewise.textparse import parse_style_text
         tr = self._tracer()
         with tr.step("interpret_text", chars=len(text or "")) as root:
@@ -482,19 +555,20 @@ class Framewise:
             if self.cfg.provider.enabled and not provider_ok:
                 provider_status = "NOT_CALLED_UNSAFE_TEXT"
             if provider_ok:
-                with tr.step("bedrock_plan") as st:
-                    out = BedrockPlanner(self.cfg.provider, client=self.planner_client).plan(text, spaced)
+                pname = self.cfg.provider.name
+                with tr.step(f"{pname}_plan") as st:
+                    out = make_planner(self.cfg.provider, client=self.planner_client).plan(text, spaced)
                     provider_status = out.call.status
                     simulated = self.planner_client is not None
                     st.status, st.model_id = out.call.status, out.call.model_id
-                    st.provider = "bedrock-SIMULATED" if simulated else "bedrock"  # never merged with live evidence
+                    st.provider = f"{pname}-SIMULATED" if simulated else pname  # never merged with live evidence
                     st.tokens_in, st.tokens_out = out.call.input_tokens or 0, out.call.output_tokens or 0
                     st.provider_cost, st.cost_basis = out.call.cost, out.call.cost_basis
                     st.out = {"status": out.call.status, "elapsed_ms": out.call.elapsed_ms, "error": out.call.error_code}
                     if out.call.status == "OK" and out.plan is not None:
-                        plan, check, path = out.plan, out.check, "bedrock"
+                        plan, check, path = out.plan, out.check, pname
                 with tr.step("semantic_crosscheck") as st:  # deterministic check of the model's plan
-                    if path == "bedrock":
+                    if path in ("bedrock", "groq"):
                         extra = self._crosscheck(text, vocab, spaced, plan)
                         st.out = {"reasons": extra}
                         if extra:
@@ -520,7 +594,7 @@ class Framewise:
                 outcome = "LOCAL_ONLY"
             elif provider_status == "NOT_CALLED_UNSAFE_TEXT":
                 outcome = "LOCAL_ONLY_UNSAFE_FOR_PROVIDER"
-            elif path == "bedrock":
+            elif path in ("bedrock", "groq"):
                 outcome = "PROVIDER_SUCCESS"
             elif provider_status == "OK":
                 outcome = "PROVIDER_REJECTED_LOCAL_FALLBACK"

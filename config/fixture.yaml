@@ -62,7 +62,7 @@ optical:
 action:
   mode: sandbox               # pending local request only; never a real booking
   policy_version: guard-v1
-  allowed_actions: [try_on_request]
+  allowed_actions: [try_on_request, store_handoff]
   confirmation_ttl_seconds: 900
   stock_status_default: unchecked
 

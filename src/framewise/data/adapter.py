@@ -10,6 +10,7 @@ Canonical tables (column names are OUR development adapter, not an official sche
 Adapters:
   framewise_normalized : catalog.csv / shoppers.csv / purchases.csv (local synthetic fixture)
   odin_flat            : single flat CSV (one row per purchase, customer + product columns)
+  track2_public        : organiser Track 2 public/ folder (catalog/shoppers parquet + order events)
 
 Never used as query features: target-side purchase columns (purchase price, size match flag), names,
 gender, skin tone. Names are dropped at ingest and never stored.
@@ -308,6 +309,97 @@ def _load_odin(d: Path, cfg: Config) -> Dataset:
     return _finalise(catalog, shoppers, purchases, cfg, {"flat": _sha(path)}, q, extra)
 
 
+# ---------------------------------------------------------------------------- Track 2 public folder
+# Only these columns are read (memory: events has 4.65M rows; only `order` rows are loaded, via a row filter).
+# Anything else in the files is ignored. Demographic / identity columns (name, gender, skin tone, city, state,
+# zone, age) are never read.
+T2_CATALOG = ["product_id", "model_no", "product_name", "frame_shape", "frame_color", "frame_material", "rim_type",
+              "frame_size", "frame_width_mm", "lens_width_mm", "bridge_mm", "temple_length_mm", "price"]
+T2_CATALOG_OPTIONAL = ["dims_imputed", "classification", "product_gender", "launch_date"]
+T2_SHOPPERS = ["shopper_id", "size_band", "face_width_mm", "sph_right", "sph_left", "cyl_right", "cyl_left",
+               "axis_right", "axis_left", "pd_mm"]
+T2_SHOPPERS_OPTIONAL = ["pd_right_mm", "pd_left_mm", "face_shape", "face_proportion"]
+T2_EVENTS = ["event_id", "ts", "shopper_id", "event_type", "product_id"]
+T2_GEOMETRY = ["frame_width_mm", "lens_width_mm", "bridge_mm", "temple_length_mm"]
+
+
+def _parquet_columns(path: Path, required: list[str], optional: list[str], cfg: Config) -> tuple[list[str], dict]:
+    """Return (source columns to read, rename map source->canonical) or raise naming the missing columns."""
+    import pyarrow.parquet as pq
+    if not path.is_file():
+        raise DataSchemaError(f"missing file {path}. Expected the Track 2 public/ folder "
+                              f"(catalog.parquet, shoppers.parquet, events.parquet)")
+    names = pq.read_schema(path).names
+    inv = {src: dst for src, dst in cfg.schema_mapping.items() if src in names}  # official name -> expected name
+    have = {inv.get(n, n): n for n in names}
+    missing = [c for c in required if c not in have]
+    if missing:
+        raise DataSchemaError(
+            f"{path}: missing required columns {missing}. Found {names[:25]}. "
+            f"Fix the export or add a schema_mapping (official_column: expected_column) in the config.")
+    want = required + [c for c in optional if c in have]
+    return [have[c] for c in want], {have[c]: c for c in want}
+
+
+def _load_track2(d: Path, cfg: Config) -> Dataset:
+    import pyarrow.parquet as pq
+    if (d / "public").is_dir():
+        d = d / "public"
+    files = {}
+    cols, ren = _parquet_columns(d / "catalog.parquet", T2_CATALOG, T2_CATALOG_OPTIONAL, cfg)
+    cat = pd.read_parquet(d / "catalog.parquet", columns=cols).rename(columns=ren)
+    files["catalog"] = _sha(d / "catalog.parquet")
+    cols, ren = _parquet_columns(d / "shoppers.parquet", T2_SHOPPERS, T2_SHOPPERS_OPTIONAL, cfg)
+    sh = pd.read_parquet(d / "shoppers.parquet", columns=cols).rename(columns=ren)
+    files["shoppers"] = _sha(d / "shoppers.parquet")
+    cols, ren = _parquet_columns(d / "events.parquet", T2_EVENTS, [], cfg)
+    et = ren and next(src for src, dst in ren.items() if dst == "event_type")
+    ev = pq.read_table(d / "events.parquet", columns=cols, filters=[(et, "=", "order")]).to_pandas().rename(columns=ren)
+    files["events"] = _sha(d / "events.parquet")
+
+    q = []
+    geo = {c: pd.to_numeric(cat[c], errors="coerce") for c in T2_GEOMETRY}
+    imputed = cat["dims_imputed"].fillna(False).astype(bool) if "dims_imputed" in cat.columns else pd.Series(False, index=cat.index)
+    for c in T2_GEOMETRY:  # organiser-imputed or non-positive sizes are guesses: unknown, never used as measured
+        bad = imputed | (geo[c] <= 0)
+        geo[c] = geo[c].where(~bad)
+    for fid in cat.loc[imputed, "product_id"].astype(str):
+        q.append({"table": "catalog", "id": fid, "reason": "DIMS_IMPUTED_BY_SOURCE->unknown"})
+    g = lambda c: cat[c] if c in cat.columns else np.nan  # noqa: E731
+    catalog = pd.DataFrame({
+        "frame_id": cat["product_id"].astype(str), "family_id": cat["model_no"], "frame_name": cat["product_name"],
+        "shape": cat["frame_shape"], "colour": cat["frame_color"], "material": cat["frame_material"],
+        "frame_type": cat["rim_type"], **geo, "size_band": cat["frame_size"],
+        "price_inr": cat["price"], "price_basis": "listed_price_basis_unverified",
+        "classification": g("classification"), "product_gender": g("product_gender"),
+        "launch_date": pd.to_datetime(g("launch_date"), errors="coerce") if "launch_date" in cat.columns else pd.NaT,
+    })
+    gs = lambda c: sh[c] if c in sh.columns else np.nan  # noqa: E731
+    shoppers = pd.DataFrame({
+        "shopper_id": sh["shopper_id"].astype(str), "face_size": sh["size_band"],
+        "face_width_mm": sh["face_width_mm"], "sph_od": sh["sph_right"], "sph_os": sh["sph_left"],
+        "cyl_od": sh["cyl_right"], "cyl_os": sh["cyl_left"], "axis_od": sh["axis_right"], "axis_os": sh["axis_left"],
+        "pd_binocular_mm": sh["pd_mm"], "pd_od_mm": gs("pd_right_mm"), "pd_os_mm": gs("pd_left_mm"),
+        "lens_index": np.nan, "budget_inr": np.nan,
+        "face_shape": gs("face_shape"), "face_proportion": gs("face_proportion"),
+    })
+    purchases = pd.DataFrame({
+        "purchase_id": "O" + ev["event_id"].astype(str), "shopper_id": ev["shopper_id"].astype(str),
+        "frame_id": ev["product_id"].astype(str), "purchased_at": ev["ts"],
+    })
+    extra = {"source": "organiser Track 2 public/ (synthetic shoppers, real catalogue facts): never commit",
+             "purchases_from": "events.event_type == 'order' (returns not subtracted)",
+             "columns_never_read": ["name", "gender", "skin_tone", "age_years", "age_band", "zone", "city", "state",
+                                    "home_store", "brow/eye/nose/philtrum/facial_hair", "add_power"],
+             "dims_imputed_set_unknown": int(imputed.sum()),
+             "owner_filled_gaps": {"shopper_band": "dataset size_band (organiser: nearest size label to face width)",
+                                   "lens_index": f"assumed {cfg.optical.assumed_index} (labelled)",
+                                   "budget": "absent; live user input only",
+                                   "split": f"{cfg.split.method} {1 - cfg.split.validation_fraction - cfg.split.test_fraction:.0%}"
+                                            f"/{cfg.split.validation_fraction:.0%}/{cfg.split.test_fraction:.0%}"}}
+    return _finalise(catalog, shoppers, purchases, cfg, files, q, extra)
+
+
 def load_dataset(data_dir: str | Path, cfg: Config) -> Dataset:
     d = Path(data_dir)
     if not d.is_dir():
@@ -316,4 +408,6 @@ def load_dataset(data_dir: str | Path, cfg: Config) -> Dataset:
         return _load_odin(d, cfg)
     if cfg.adapter == "framewise_normalized":
         return _load_framewise(d, cfg)
+    if cfg.adapter == "track2_public":
+        return _load_track2(d, cfg)
     raise DataSchemaError(f"unknown adapter {cfg.adapter!r}")

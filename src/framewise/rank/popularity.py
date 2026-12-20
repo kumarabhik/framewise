@@ -61,6 +61,10 @@ class _Base:
                 a = self.attrs[k]
                 known = np.array([isinstance(x, str) for x in a])
                 m &= known & ~np.isin(a.astype(str), vals)
+            for k, vals in restrictions.allows.items():
+                a = self.attrs[k]
+                known = np.array([isinstance(x, str) for x in a])
+                m &= known & np.isin(a.astype(str), vals)
             if restrictions.budget_max is not None:
                 m &= ~np.isnan(self.price) & (self.price <= restrictions.budget_max)
         return m

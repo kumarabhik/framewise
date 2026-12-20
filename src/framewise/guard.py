@@ -22,7 +22,7 @@ POLICY_VERSION = "guard-v1"
 RX_FIELDS = {"sph_od": (-20, 20), "sph_os": (-20, 20), "cyl_od": (-10, 10), "cyl_os": (-10, 10),
              "axis_od": (1, 180), "axis_os": (1, 180), "pd_binocular_mm": (40, 85), "pd_od_mm": (20, 43),
              "pd_os_mm": (20, 43), "lens_index": (1.4, 1.9)}
-PREF_KINDS = {"lock", "exclude", "budget", "clear", "clear_budget", "size_band", "preferred_width"}
+PREF_KINDS = {"lock", "allow", "exclude", "budget", "clear", "clear_budget", "size_band", "clear_size_band", "preferred_width"}
 
 
 @dataclass
@@ -67,6 +67,7 @@ def session_state(c: sqlite3.Connection, session_id: str, dataset_band: Optional
         return None
     locks: dict[str, str] = {}
     excl: dict[str, set] = {}
+    allows: dict[str, set] = {}
     budget = None
     band = None
     width = None
@@ -77,10 +78,14 @@ def session_state(c: sqlite3.Connection, session_id: str, dataset_band: Optional
             locks[a] = v
         elif k == "exclude":
             excl.setdefault(a, set()).add(v)
+        elif k == "allow":
+            allows.setdefault(a, set()).add(v)
         elif k == "clear":
-            locks.pop(a, None); excl.pop(a, None)
+            locks.pop(a, None); excl.pop(a, None); allows.pop(a, None)
         elif k == "size_band":
             band = v
+        elif k == "clear_size_band":
+            band = None
         elif k == "preferred_width":
             width = float(v)
     # Confirmed budget persists across the SAME owner's sessions for this shopper (latest guarded event wins;
@@ -98,7 +103,9 @@ def session_state(c: sqlite3.Connection, session_id: str, dataset_band: Optional
     s["budget_source"] = budget_source
     s["preferred_width_mm"] = width
     s["locks"], s["exclusions"], s["budget"] = locks, {a: sorted(v) for a, v in excl.items()}, budget
+    s["allows"] = {a: sorted(v) for a, v in allows.items()}
     s["band"] = s.get("declared_band") or band or dataset_band
+    s["band_source"] = ("chosen" if (s.get("declared_band") or band) else "recorded" if dataset_band else None)
     return s
 
 
@@ -113,6 +120,9 @@ def _frame_violations(f, s: dict) -> list[str]:
             bad.append("RESTRICTION_VIOLATION")
     for k, vals in s["exclusions"].items():
         if getattr(f, k) is None or getattr(f, k) in vals:
+            bad.append("RESTRICTION_VIOLATION")
+    for k, vals in s.get("allows", {}).items():
+        if getattr(f, k) is None or getattr(f, k) not in vals:
             bad.append("RESTRICTION_VIOLATION")
     if s["budget"] is not None and (f.price is None or f.price > s["budget"]):
         bad.append("RESTRICTION_VIOLATION")
@@ -153,7 +163,7 @@ class Guard:
         kind, attr, val = op.get("kind"), op.get("attribute"), op.get("value")
         if kind not in PREF_KINDS:
             return _block("INVALID_PREFERENCE_KIND")
-        if kind in ("lock", "exclude", "clear"):
+        if kind in ("lock", "allow", "exclude", "clear"):
             if attr not in LOCK_KEYS:
                 return _block("INVALID_ATTRIBUTE")
             if kind != "clear" and (not isinstance(val, str) or not val.strip()):
@@ -174,7 +184,7 @@ class Guard:
                 return _block("INVALID_WIDTH")  # mm; rejects cm (13.5) or nonsense
         if kind == "size_band" and val not in self.bands:
             return _block("INVALID_SIZE_BAND")
-        if kind == "lock" and attr in s["exclusions"] and str(val).lower() in s["exclusions"][attr]:
+        if kind in ("lock", "allow") and attr in s["exclusions"] and str(val).lower() in s["exclusions"][attr]:
             return Verdict(GuardDecision.REVIEW, ["LOCK_CONFLICTS_WITH_EXCLUSION"])
         return Verdict(GuardDecision.ALLOW)
 
@@ -317,7 +327,7 @@ class Guard:
 
 
 # ---------------- privacy: owner-scoped "forget my data" (post-hackathon) ----------------
-FORGET_DOMAIN = ("action_request", "action_proposal", "swap_assessment", "recommendation_snapshot",
+FORGET_DOMAIN = ("handoff_observation", "handoff", "action_request", "action_proposal", "swap_assessment", "recommendation_snapshot",
                  "preference_event", "review", "experiment_event", "experiment_assignment", "session",
                  "prescription_revision", "shopper")  # deletion order respects foreign keys
 
@@ -333,6 +343,9 @@ def forget_scope(c, actor: str) -> dict[str, Any]:
     sids = [r[0] for r in c.execute("SELECT session_id FROM session WHERE owner=?", (actor,))]
     ph_s, ph_sh = ",".join("?" * len(sids)) or "''", ",".join("?" * len(shoppers)) or "''"
     q = {
+        "handoff_observation": (f"handoff_id IN (SELECT handoff_id FROM handoff WHERE owner=? OR session_id IN ({ph_s}))",
+                                (actor, *sids)),
+        "handoff": (f"owner=? OR session_id IN ({ph_s})", (actor, *sids)),
         "action_request": (f"owner=? OR session_id IN ({ph_s})", (actor, *sids)),
         "action_proposal": (f"owner=? OR session_id IN ({ph_s})", (actor, *sids)),
         "swap_assessment": (f"session_id IN ({ph_s})", tuple(sids)),
@@ -394,3 +407,169 @@ def forget_confirm_check(c, actor: str, request_id: str, confirmation_digest: st
         return _block("STALE_SCOPE")  # data changed since the shopper saw the summary: re-propose
     return Verdict(GuardDecision.ALLOW, data={"scope": sc, "request": r})
 
+
+
+# ---------------- Innovation 5: "Try these in store" handoff (labelled sandbox; no real store) ----------------
+HANDOFF_MAX_FRAMES = 3
+HANDOFF_TTL_MIN = 15
+HANDOFF_OBSERVE_WINDOW_H = 4
+REDEEM_FAIL_LIMIT = 5          # failed redeems per associate per HANDOFF_TTL_MIN window
+STORE_PREFIX = "STORE-"
+OUTCOMES = ("tried", "unavailable", "substituted")
+SUBSTITUTION_REASONS = ("size_unavailable", "colour_unavailable", "shopper_request", "other")
+STAGES = ("before_adjustment", "after_adjustment", "not_recorded")
+ISSUES = ("none", "too_wide", "too_narrow", "slips_down", "pinches_nose", "temples_tight", "style_not_liked", "other")
+LIKED = ("yes", "no", "unknown")
+CODE_ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"  # no 0/O, 1/I/L
+
+
+def normalise_code(code: str) -> str:
+    return "".join(ch for ch in str(code or "").upper() if ch.isalnum())
+
+
+def code_hash(code: str) -> str:
+    return hashlib.sha256(("fw-handoff:" + normalise_code(code)).encode()).hexdigest()
+
+
+def handoff_request_digest(owner: str, session_id: str, frame_ids: list[str], snapshot_id: Optional[str],
+                           revision: int) -> str:
+    return digest({"owner": owner, "session_id": session_id, "frame_ids": list(frame_ids),
+                   "snapshot_id": snapshot_id, "revision": revision})
+
+
+def observation_digest(o: dict[str, Any]) -> str:
+    return digest({k: o.get(k) for k in ("handoff_id", "associate", "offered_frame_id", "scanned_frame_id", "outcome",
+                                         "substitution_reason", "stage", "issue", "liked", "supersedes")})
+
+
+def _is_associate(actor: str) -> bool:
+    return isinstance(actor, str) and actor.startswith(STORE_PREFIX) and len(actor) > len(STORE_PREFIX)
+
+
+def _expired(ts: str) -> bool:
+    return datetime.fromisoformat(ts) < datetime.now(timezone.utc)
+
+
+def handoff_create_check(g: "Guard", c, actor: str, session_id: str, frame_ids: list[str], snapshot_id: Optional[str],
+                         expected_revision: int, confirmed: bool, idempotency_key: str) -> Verdict:
+    """Shopper shares up to 3 frames (ids + band only: never Rx, never identity) with a store for 15 minutes."""
+    s = g._state(c, session_id)
+    if not _owner_ok(s, actor):
+        return _block("NOT_OWNER")
+    if "store_handoff" not in g.allowed_actions:
+        return _block("ACTION_NOT_ALLOWED")
+    if not idempotency_key or len(idempotency_key) > 128:
+        return _block("INVALID_IDEMPOTENCY_KEY")
+    if not isinstance(frame_ids, list) or not all(isinstance(f, str) for f in frame_ids):
+        return _block("FRAMES_INVALID")
+    idem = handoff_request_digest(actor, session_id, frame_ids, snapshot_id, expected_revision)
+    prior = _row(c, "SELECT * FROM handoff WHERE owner=? AND idempotency_key=?", (actor, idempotency_key))
+    if prior:
+        return (Verdict(GuardDecision.ALLOW, ["IDEMPOTENT_REPLAY"], {"replay": prior}) if prior["idempotency_digest"] == idem
+                else _block("IDEMPOTENCY_CONFLICT"))
+    if not confirmed:
+        return _block("CONFIRMATION_REQUIRED")
+    if expected_revision != s["revision"]:
+        return _block("STALE_REVISION")
+    if not 1 <= len(frame_ids) <= HANDOFF_MAX_FRAMES:
+        return _block("FRAME_COUNT_OUT_OF_RANGE")
+    if len(set(frame_ids)) != len(frame_ids):
+        return _block("DUPLICATE_FRAMES")
+    bad = sorted({r for f in frame_ids for r in g._sku_checks(c, s, f, snapshot_id, None)})
+    if bad:
+        return _block(*bad)
+    for h in c.execute("SELECT expires_at FROM handoff WHERE session_id=? AND status='ISSUED'", (session_id,)):
+        if not _expired(h[0]):
+            return _block("ACTIVE_HANDOFF_EXISTS")
+    return Verdict(GuardDecision.ALLOW, data={"session": s, "idempotency_digest": idem})
+
+
+def handoff_revoke_check(c, actor: str, handoff_id: str) -> Verdict:
+    h = _row(c, "SELECT * FROM handoff WHERE handoff_id=?", (handoff_id,))
+    if not h or h["owner"] != actor:
+        return _block("NOT_OWNER")
+    if h["status"] == "REVOKED":
+        return Verdict(GuardDecision.ALLOW, ["ALREADY_REVOKED"], {"handoff": h, "noop": True})
+    if h["status"] == "REDEEMED":
+        return _block("ALREADY_REDEEMED")
+    return Verdict(GuardDecision.ALLOW, data={"handoff": h})
+
+
+def handoff_redeem_check(c, associate: str, code: str) -> Verdict:
+    if not _is_associate(associate):
+        return _block("NOT_STORE_ASSOCIATE")
+    since = (datetime.now(timezone.utc) - __import__("datetime").timedelta(minutes=HANDOFF_TTL_MIN)).isoformat()
+    fails = c.execute("SELECT COUNT(*) FROM guard_decision WHERE owner=? AND action_kind='handoff_redeem' "
+                      "AND decision='BLOCK' AND created_at>=?", (associate, since)).fetchone()[0]
+    if fails >= REDEEM_FAIL_LIMIT:
+        return _block("RATE_LIMITED")
+    n = normalise_code(code)
+    if len(n) != 8:
+        return _block("CODE_INVALID")
+    h = _row(c, "SELECT * FROM handoff WHERE code_hash=?", (code_hash(n),))
+    if not h:
+        return _block("CODE_INVALID")
+    if h["status"] == "REVOKED":
+        return _block("CODE_REVOKED")
+    if h["status"] == "REDEEMED":
+        return (Verdict(GuardDecision.ALLOW, ["IDEMPOTENT_REPLAY"], {"handoff": h, "replay": True})
+                if h["redeemed_by"] == associate else _block("ALREADY_REDEEMED"))
+    if _expired(h["expires_at"]):
+        return _block("CODE_EXPIRED")
+    return Verdict(GuardDecision.ALLOW, data={"handoff": h})
+
+
+def handoff_observe_check(g: "Guard", c, associate: str, o: dict[str, Any]) -> Verdict:
+    """One fit observation by the associate who redeemed. The outcome belongs to the frame actually scanned."""
+    if not _is_associate(associate):
+        return _block("NOT_STORE_ASSOCIATE")
+    eid = o.get("event_id")
+    if not isinstance(eid, str) or not 1 <= len(eid) <= 64:
+        return _block("INVALID_EVENT_ID")
+    h = _row(c, "SELECT * FROM handoff WHERE handoff_id=?", (o.get("handoff_id"),))
+    if not h or h["status"] != "REDEEMED" or h["redeemed_by"] != associate:
+        return _block("NOT_REDEEMER")
+    o = {**o, "associate": associate}
+    pd = observation_digest(o)
+    prior = _row(c, "SELECT * FROM handoff_observation WHERE event_id=?", (eid,))
+    if prior:
+        return (Verdict(GuardDecision.ALLOW, ["IDEMPOTENT_REPLAY"], {"replay": prior}) if prior["payload_digest"] == pd
+                else _block("IDEMPOTENCY_CONFLICT"))
+    from datetime import timedelta
+    if datetime.fromisoformat(h["redeemed_at"]) + timedelta(hours=HANDOFF_OBSERVE_WINDOW_H) < datetime.now(timezone.utc):
+        return _block("OBSERVATION_WINDOW_CLOSED")
+    r: list[str] = []
+    offered = o.get("offered_frame_id")
+    if offered not in json.loads(h["frame_ids"]):
+        r.append("NOT_OFFERED")
+    out, scanned, reason = o.get("outcome"), o.get("scanned_frame_id"), o.get("substitution_reason")
+    if out not in OUTCOMES:
+        r.append("BAD_OUTCOME")
+    elif out == "tried" and (scanned != offered or reason is not None):
+        r.append("TRIED_MUST_SCAN_OFFERED")
+    elif out == "substituted":
+        if not scanned or scanned == offered:
+            r.append("SUBSTITUTE_MUST_DIFFER")
+        elif g.snap.get(scanned) is None:
+            r.append("UNKNOWN_SKU")
+        if reason not in SUBSTITUTION_REASONS:
+            r.append("SUBSTITUTION_REASON_REQUIRED")
+    elif out == "unavailable" and (scanned is not None or reason is not None
+                                   or o.get("issue") != "none" or o.get("liked") != "unknown"):
+        r.append("UNAVAILABLE_HAS_NO_FIT")
+    if o.get("stage") not in STAGES:
+        r.append("BAD_STAGE")
+    if o.get("issue") not in ISSUES:
+        r.append("BAD_ISSUE")
+    if o.get("liked") not in LIKED:
+        r.append("BAD_LIKED")
+    sup = o.get("supersedes")
+    if sup is not None:
+        p = _row(c, "SELECT * FROM handoff_observation WHERE event_id=?", (sup,))
+        if not p or p["handoff_id"] != h["handoff_id"] or p["offered_frame_id"] != offered:
+            r.append("SUPERSEDES_INVALID")
+        elif _row(c, "SELECT 1 FROM handoff_observation WHERE supersedes=?", (sup,)):
+            r.append("ALREADY_SUPERSEDED")
+    elif _row(c, "SELECT 1 FROM handoff_observation WHERE handoff_id=? AND offered_frame_id=?", (h["handoff_id"], offered)):
+        r.append("CORRECTION_MUST_SUPERSEDE")  # one live record per offered frame; changes go through supersedes
+    return _block(*r) if r else Verdict(GuardDecision.ALLOW, data={"handoff": h, "payload_digest": pd})

@@ -158,3 +158,19 @@ def test_explanations_are_factual(app):
         n = app.counts.get(f, 0)
         assert any((f"Bought {n} time(s)" in x) if n else ("No past purchases" in x) for x in rs)
         assert not any("confidence" in x.lower() or "%" in x for x in rs)
+
+
+def test_challenger_is_fit_on_pre_test_history_only(app, monkeypatch):
+    """Demo arm B must not see test-split (post-cutoff) purchases (Lane B finding, 2026-12-20)."""
+    from framewise.rank.personalized import PersonalizedRanker
+    seen = {}
+    orig = PersonalizedRanker.fit
+
+    def spy(self, purchases, shoppers):
+        seen["splits"] = set(purchases["split"].unique())
+        return orig(self, purchases, shoppers)
+
+    monkeypatch.setattr(PersonalizedRanker, "fit", spy)
+    assert (app.ds.purchases["split"] == "test").any()  # the fixture really has test rows to leak
+    Experiment(app)._challenger()
+    assert "test" not in seen["splits"] and seen["splits"]

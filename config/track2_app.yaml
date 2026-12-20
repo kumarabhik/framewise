@@ -1,0 +1,29 @@
+# Framewise app on the organiser Track 2 public/ data (synthetic shoppers, real Lenskart catalogue facts).
+# Restricted data: never commit data/track2, never send rows to a provider. NOT official: caps UNVERIFIED.
+inherits: fixture.yaml
+config_version: track2-app-0.1
+dataset_mode: track2
+adapter: track2_public
+
+official_limits:
+  status: UNVERIFIED          # Track 2 brief: time per 10 picks and cost per 1k are "measured on the day"
+  latency_p95_ms: null
+  cost_per_1k_sessions: null
+  baseline_definitions: "README reference: popular (size band+vision+gender, 60 d) and history (own views/try-ons/carts, fit-filtered); not wired as official"
+  scoring_protocol: "README: hit@10 over hidden buyers, fit-window misses never count; hidden labels not in public/"
+
+split:
+  method: chronological       # no split column; order events split 70/15/15 by time, ties kept together
+  validation_fraction: 0.15
+  test_fraction: 0.15
+
+size_policy:
+  version: track2-frame-size-v1
+  status: OWNER_POLICY_UNVERIFIED
+  match: exact_categorical
+  bands: [extra_narrow, narrow, medium, wide, extra_wide]   # catalogue frame_size labels, normalised
+  # The data gives each shopper a size_band (organiser: nearest Lenskart size label to the scanned face width),
+  # so the band is read from the dataset, not declared live. The organiser's hit@10 uses a +-5 mm frame-width
+  # window instead; exact-band matching is stricter in some cases and looser in others (see LANE_B_LOG B2).
+  shopper_band_source: dataset
+  face_width_bands: null      # never infer a band from face width here: the dataset already supplies it

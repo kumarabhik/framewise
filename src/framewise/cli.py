@@ -71,6 +71,9 @@ def _summary(r: dict[str, Any]) -> None:
               + (f" not_applicable={jr['not_applicable']} (feature disabled)" if jr.get("not_applicable") else ""))
     if rg.get("status") == "NOT RUN":
         print(f"  WARNING {rg['reason']}")
+    if r.get("cap_checks"):
+        from framewise.evals.caps import summary_line
+        print(f"  {summary_line(r['cap_checks'])}")
     print(f"  reports: {r.get('report_paths')}")
 
 
@@ -119,6 +122,12 @@ def _cmd_ui(args: argparse.Namespace) -> int:
         cmd += ["--server.headless", "true"]
     cmd += ["--", "--data-dir", args.data_dir, "--config", args.config]
     return subprocess.call(cmd)
+
+
+def _cmd_api(args: argparse.Namespace) -> int:
+    """JSON API + interactive web shop (web/dist, build with `npm run build` in web/)."""
+    from framewise.api import serve
+    return serve(args.data_dir, args.config, args.db, args.host, args.port, args.trends_dir)
 
 
 def _cmd_dashboard(args: argparse.Namespace) -> int:
@@ -290,6 +299,14 @@ def _add_core(sub: Any) -> None:
     g.add_argument("path", nargs="?")
     g.add_argument("--reviewer", default="")
     g.set_defaults(func=_cmd_regression)
+    ap = sub.add_parser("api", help="JSON API + interactive React/Three.js web shop (web/dist)")
+    ap.add_argument("--data-dir", default=DEFAULT_DATA)
+    ap.add_argument("--config", default=DEFAULT_CONFIG)
+    ap.add_argument("--db", default="artifacts/web.sqlite3")
+    ap.add_argument("--host", default="127.0.0.1")
+    ap.add_argument("--port", type=int, default=8000)
+    ap.add_argument("--trends-dir", default="artifacts/track2/trends", help="output of python -m framewise.track2.trends")
+    ap.set_defaults(func=_cmd_api)
     for name, func, help_text in (
         ("inspect", _cmd_inspect, "validate schema, print dataset manifest"),
         ("eval", _cmd_eval, "rank metrics + labelled regression cases; saves JSON/MD report"),

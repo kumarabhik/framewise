@@ -14,6 +14,8 @@ import time
 from pathlib import Path
 from typing import Any
 
+from framewise.evals.caps import check_caps
+
 
 def _pct(xs, p):
     xs = sorted(xs)
@@ -70,6 +72,10 @@ def run_bench(ds, cfg, n: int = 120, out: str = "artifacts/eval") -> dict[str, A
            "dataset_mode": cfg.dataset_mode, "dataset_hash": ds.manifest["dataset_sha256"],
            "note": "local wall time, one process, warm model; excludes UI render and network",
            "declared_band": mid if declare else None}
+    # provider cost per 1k is known only when no tokens were spent (0.0); compute cost is unpriced either way
+    res["cap_checks"] = check_caps(cfg.official_limits, {
+        "latency_p95_ms": res["e2e_ms"]["p95"],
+        "cost_per_1k_sessions": None})
     Path(out).mkdir(parents=True, exist_ok=True)
     p = Path(out) / f"bench_{cfg.dataset_mode}_{time.strftime('%Y%m%dT%H%M%S')}.json"
     p.write_text(json.dumps(res, indent=2), encoding="utf-8")

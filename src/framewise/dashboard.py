@@ -129,7 +129,7 @@ with tabs[2]:
     st.markdown("**Failure → regression lifecycle**")
     reg = [{"state": Path(p).parent.name, "case": Path(p).stem} for p in glob.glob("tests/regressions/*/*.json")]
     st.dataframe(pd.DataFrame(reg) if reg else pd.DataFrame([{"state": "none"}]), hide_index=True)
-    st.caption("Unit/mutation/leakage/adversarial tests: run `python -m pytest -q` (142 passed at 14:58 IST). "
+    st.caption("Unit/mutation/leakage/adversarial tests: run `python -m pytest -q` (a pass count is not shown here: it is only valid for the run that produced it). "
                "Traces are not displayed here (they may hold session identifiers); see the customer UI per session.")
 
 # ---------------------------------------------------------------- performance & cost

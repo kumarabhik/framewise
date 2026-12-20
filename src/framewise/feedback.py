@@ -96,13 +96,20 @@ def session_signal(events, attrs_of, cand_ids):
 
 
 def session_rank(ranker, shopper_id, band, restrictions, events, attrs_of, top_k=10, weights=None,
-                 preferred_width_mm=None):
+                 preferred_width_mm=None, session_fn=None, dismissed=()):
     """60% popularity + 25% the shopper's past-purchase attributes + 15% live session feedback over the SAME
-    eligible set (hard constraints applied first). Missing components are redistributed. No training."""
+    eligible set (hard constraints applied first). Missing components are redistributed. No training.
+
+    session_fn(ids) -> list[float] in [0,1] | None replaces the additive session signal (e.g. the L1 pairwise
+    learner). `dismissed` ("neither") removes frames from THIS session view only; the result is still a subset
+    of the eligible set."""
     import numpy as np
     w = dict(weights or SESSION_WEIGHTS)
     m = ranker.eligible_mask(band, restrictions)
     cand = np.flatnonzero(m)
+    if dismissed:
+        gone = {str(x) for x in dismissed}
+        cand = np.array([c for c in cand if str(ranker.ids[c]) not in gone], dtype=int)
     if len(cand) == 0:
         return [], {}, sorted(w)
     p = ranker.p0[cand]
@@ -112,7 +119,12 @@ def session_rank(ranker, shopper_id, band, restrictions, events, attrs_of, top_k
         comps["history"] = h
     ids = [str(x) for x in ranker.ids[cand]]
     from framewise.flags import enabled
-    sv, swhy = session_signal(events, attrs_of, ids) if enabled("ENABLE_LIVE_FEEDBACK") else (None, {})
+    if not enabled("ENABLE_LIVE_FEEDBACK"):
+        sv, swhy = None, {}
+    elif session_fn is not None:
+        sv, swhy = session_fn(ids), {}
+    else:
+        sv, swhy = session_signal(events, attrs_of, ids)
     if sv is not None:
         comps["session"] = np.asarray(sv)
     wsum = sum(w[c] for c in comps)

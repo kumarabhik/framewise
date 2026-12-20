@@ -164,6 +164,7 @@ def merge_filters(session: Restrictions, ops: list[dict[str, Any]]) -> tuple[Opt
     """Strict merge. Returns (merged, conflicts); conflicts non-empty -> caller must ASK."""
     locks = dict(session.locks)
     excl = {k: list(v) for k, v in session.exclusions.items()}
+    allows = {k: list(v) for k, v in session.allows.items()}
     budget = session.budget_max
     conflicts: list[str] = []
     for op in ops:
@@ -183,11 +184,13 @@ def merge_filters(session: Restrictions, ops: list[dict[str, Any]]) -> tuple[Opt
                 conflicts.append(f"QUERY_CONFLICTS_WITH_SAVED_LOCK:{a}")
             elif v in excl.get(a, []):
                 conflicts.append(f"QUERY_CONFLICTS_WITH_SAVED_EXCLUSION:{a}")
+            elif a in allows and v not in allows[a]:
+                conflicts.append(f"QUERY_OUTSIDE_SAVED_ALLOW:{a}")
             else:
                 locks[a] = v
     if conflicts:
         return None, conflicts
-    return Restrictions(locks=locks, exclusions=excl, budget_max=budget), []
+    return Restrictions(locks=locks, exclusions=excl, allows=allows, budget_max=budget), []
 
 
 def ai_search(app, actor: str, sid: str, text: str, backend: Optional[str] = None) -> SkillResult:
@@ -283,7 +286,7 @@ def ai_search(app, actor: str, sid: str, text: str, backend: Optional[str] = Non
                 "No style words left after filters: ordered by popularity"]) + [
                 f"{app.counts.get(fid, 0)} past purchases (tie-break)",
                 f"Matches your size band: {s['band']}" + ("; meets every saved and searched filter" if
-                                                          (merged.locks or merged.exclusions or merged.budget_max) else "")]
+                                                          (merged.locks or merged.exclusions or merged.allows or merged.budget_max) else "")]
         model = f"ai_search:{be.name}"
         snap_id = new_id("sn")
         with tr.step("persist_snapshot") as st, app.repo.tx() as c:

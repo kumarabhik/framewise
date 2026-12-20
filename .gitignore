@@ -10,6 +10,7 @@ config/odin.yaml
 
 # ── organiser / event data (never commit) ────────────────────────────────────
 /data/odin/
+/data/track2/
 /synthetic_eyewear_purchases.csv
 *.zip
 
@@ -69,3 +70,15 @@ response.json
 
 # local-only demo scripts
 docs/agent_b/LOOM_SCRIPT.md
+
+# ── web frontend (React/Three.js) ──────────────────────────────────────────────
+/web/node_modules/
+/web/dist/
+
+# web build/test artifacts
+web/node_modules/
+web/dist/
+web/e2e/node_modules/
+web/e2e/test-results/
+web/e2e/playwright-report/
+web/e2e/screens/

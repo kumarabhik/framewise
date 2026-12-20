@@ -57,7 +57,8 @@ def check_swap(result: dict[str, Any], band: str, locks: dict[str, str], restric
         fails.append("ORIGINAL_OUT_OF_BAND")
     if result.get("locks") != locks:
         fails.append("LOCKS_MODIFIED")
-    lock_r = Restrictions(locks=locks, exclusions=restrictions.exclusions, budget_max=restrictions.budget_max)
+    lock_r = Restrictions(locks=locks, exclusions=restrictions.exclusions, allows=restrictions.allows,
+                          budget_max=restrictions.budget_max)
     mode = result.get("mode")
     rx_in = _rx_inputs(rx or {}, assumed_index)
     if mode == "optical_illustrative" and rx_in is None:

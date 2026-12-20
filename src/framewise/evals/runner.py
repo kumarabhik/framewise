@@ -17,6 +17,7 @@ from typing import Any, Optional
 import numpy as np
 
 from framewise.config import Config
+from framewise.evals.caps import check_caps, summary_line
 from framewise.evals.cases import CASES, CaseFail
 
 
@@ -268,9 +269,13 @@ def run_eval(data_dir: str, cfg: Config, split: str, out_dir: str, label: str = 
         "seed": cfg.scoring.seed,
         "policy": {"size_policy": cfg.size_policy.version, "size_policy_status": cfg.size_policy.status,
                    "guard": cfg.action.policy_version, "optical_approved": cfg.optical.approved},
-        "official_limits": {"status": lim.status, "latency_p95_ms": lim.latency_p95_ms or "UNVERIFIED",
-                            "cost_per_1k_sessions": lim.cost_per_1k_sessions or "UNVERIFIED",
-                            "baselines": lim.baseline_definitions or "UNVERIFIED (official definitions not supplied)"},
+        "official_limits": {"status": lim.status,
+                            "latency_p95_ms": "UNVERIFIED" if lim.latency_p95_ms is None else lim.latency_p95_ms,
+                            "cost_per_1k_sessions": "UNVERIFIED" if lim.cost_per_1k_sessions is None else lim.cost_per_1k_sessions,
+                            "baselines": "UNVERIFIED (official definitions not supplied)"
+                            if lim.baseline_definitions is None else lim.baseline_definitions},
+        # this eval does not measure end-to-end latency or cost per 1k sessions: see `framewise bench`
+        "cap_checks": check_caps(lim, {"latency_p95_ms": None, "cost_per_1k_sessions": None}),
         "cost_basis": _cost_basis(usage, cases_env.cfg),
         "hardware": {"platform": platform.platform(), "python": platform.python_version(), "processor": platform.processor()},
         "rank": rank,
@@ -294,6 +299,7 @@ def to_markdown(r: dict[str, Any]) -> str:
          f"- Dataset hash: `{r['dataset_manifest'].get('dataset_sha256', r['dataset_manifest'].get('error'))}`",
          f"- Config: {r['config_version']} ({r['config_hash']}), seed {r['seed']}",
          f"- Official limits: {r['official_limits']}",
+         f"- {summary_line(r['cap_checks'])}" if r.get("cap_checks") else "- official caps: NOT CHECKED",
          f"- Cost basis: {r['cost_basis']}", f"- Wall: {r['wall_ms']} ms", ""]
     rk = r["rank"]
     L.append("## Rank metrics")

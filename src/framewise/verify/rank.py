@@ -70,6 +70,10 @@ def passes(f: FrameFact, band: Optional[str], r: Optional[Restrictions], allow_u
             fv = getattr(f, k)
             if fv is None or fv in vals:
                 bad.append(f"EXCLUSION_VIOLATION:{k}")
+        for k, vals in r.allows.items():
+            fv = getattr(f, k)
+            if fv is None or fv not in vals:
+                bad.append(f"ALLOW_VIOLATION:{k}")
         if r.budget_max is not None and (f.price is None or f.price > r.budget_max):
             bad.append("BUDGET_VIOLATION")
     return bad

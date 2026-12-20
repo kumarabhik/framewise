@@ -30,6 +30,8 @@ class Restrictions(BaseModel):
     model_config = ConfigDict(extra="forbid")
     locks: dict[str, str] = Field(default_factory=dict)
     exclusions: dict[str, list[str]] = Field(default_factory=dict)
+    # "Any of" filters (multi-select "Only"): the frame's value must be one of these. Unknown never passes.
+    allows: dict[str, list[str]] = Field(default_factory=dict)
     budget_max: Optional[float] = None
 
     @field_validator("locks")
@@ -40,7 +42,7 @@ class Restrictions(BaseModel):
             raise ValueError(f"unsupported lock keys {sorted(bad)}; allowed {LOCK_KEYS}")
         return {k: str(x).strip().lower() for k, x in v.items()}
 
-    @field_validator("exclusions")
+    @field_validator("exclusions", "allows")
     @classmethod
     def _excl(cls, v: dict[str, list[str]]) -> dict[str, list[str]]:
         bad = set(v) - set(LOCK_KEYS)

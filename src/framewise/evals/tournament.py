@@ -15,6 +15,7 @@ from typing import Any
 import numpy as np
 
 from framewise.config import Config
+from framewise.evals.caps import check_caps
 from framewise.evals.stats import clustered_bootstrap
 from framewise.rank.lightgbm_ranker import LightGBMRanker, frozen_state, save_artifact, train
 from framewise.rank.popularity import ConditionalPopularity, GlobalPopularity
@@ -88,7 +89,9 @@ def run_tournament(ds, cfg: Config, out_dir: str = "artifacts/models", report_di
         "models": summary, "champion_before": champ, "challenger": "lightgbm",
         "bootstrap_vs_champion": boot, "cold_delta": round(cold_delta, 4), "gate": gate,
         "decision": "PROMOTE lightgbm" if promote else f"KEEP {champ}",
-        "latency_limit": "official cap UNVERIFIED; internal dev target p95 <= 150 ms (not an official limit)",
+        "latency_limit": "internal dev target p95 <= 150 ms (not an official limit); official cap: see cap_checks",
+        "cap_checks": check_caps(cfg.official_limits, {"latency_p95_ms": summary["lightgbm"]["latency_ms"]["p95"],
+                                                       "cost_per_1k_sessions": None}),
         "als": "SKIPPED: implicit library not installed; exact-SKU repurchase is ~0 in validation "
                "(ODIN 1/1572, fixture 14/1571) so item-factor recall from repeats adds little; LightGBM covers "
                "attribute affinity. Logged cut (system.md §9).",

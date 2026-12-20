@@ -46,7 +46,8 @@ def _summary(counts: dict[str, int]) -> list[str]:
            "preference_event": "saved preference(s)", "recommendation_snapshot": "recommendation/search list(s)",
            "swap_assessment": "swap comparison(s)", "action_proposal": "try-on proposal(s)",
            "action_request": "pending sandbox try-on request(s)", "review": "human review item(s)",
-           "experiment_assignment": "A/B assignment(s)", "experiment_event": "A/B event(s)"}
+           "experiment_assignment": "A/B assignment(s)", "handoff": "store handoff code(s)",
+           "handoff_observation": "in-store fit note(s)", "experiment_event": "A/B event(s)"}
     out = [f"Delete {counts[t]} {lab[t]}" for t in FORGET_DOMAIN if counts.get(t)]
     if counts.get("guard_decision"):
         out.append(f"Keep {counts['guard_decision']} safety-check record(s), with your ID replaced by an anonymous code")

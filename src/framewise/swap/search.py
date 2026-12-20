@@ -45,6 +45,8 @@ def _find_alternatives(original_id: str, band: Optional[str], locks: dict[str, s
         funnel["same_band_other_sku"] += 1
         if any(_v(c.get(k)) is None or c.get(k) != v for k, v in locks.items()):
             continue
+        if any(_v(c.get(k)) is None or c.get(k) not in vals for k, vals in restrictions.allows.items()):
+            continue
         funnel["after_locks"] += 1
         if any(_v(c.get(k)) is None or c.get(k) in vals for k, vals in restrictions.exclusions.items()):
             continue

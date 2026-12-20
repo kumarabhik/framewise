@@ -4,7 +4,7 @@ Size-eligible top-10 eyewear recommendations, verified "Regret Swap" alternative
 
 ## Setup
 ```bash
-python -m pip install -e ".[dev,ui,bedrock]"
+python -m pip install -e ".[dev,ui,bedrock,api,track2]"   # api: web shop + Groq; track2: Track 2 data/ranker
 # datasets are local only (gitignored): extract into their own folders
 #   framewise_synthetic_dataset.zip          -> data/synthetic/   (regression + demo fixture)
 #   odin_synthetic_customers_real_catalog.zip -> data/odin/        (primary; restricted, never commit)
@@ -24,6 +24,27 @@ python -m framewise bedrock check|models|plan "gold nahi, 2500 tak"             
 python -m pytest -q
 ```
 A missing/renamed required column exits with code 2 and names the columns. Reports: `artifacts/eval/latest.md`.
+
+### Trend themes (Track 2 posts, advisory only)
+```bash
+python -m framewise.track2.trends --data-dir data/track2 --out artifacts/track2/trends
+python -m framewise api --data-dir data/odin --config config/odin.yaml   # then open the "Trends" page
+```
+Groups pre-cut-off trend posts into themes, matches each to exact Track 2 catalogue facts, and lists gaps (themes with no product) by price × size. It never feeds any ranking; status labels are unscored estimates.
+
+### Interactive web shop (React + Three.js)
+```bash
+pip install -e ".[api]"                          # fastapi, uvicorn, httpx (Groq), scikit-learn
+cd web && npm install && npm run build && cd ..   # builds web/dist (Node 18+)
+python -m framewise api --data-dir data/odin --config config/odin.yaml   # open http://127.0.0.1:8000
+# frontend dev with hot reload: run the api command above, then `cd web && npm run dev` (http://localhost:5173)
+```
+Product photos, tap-to-filter chips (only / never), budget slider, AI search, "describe your style", a parametric 3D
+viewer per frame (spin, front/side views, fold arms, sizes, colour and lens-tint preview), find-similar with locks,
+guarded try-on request, compare tray and an Activity drawer with per-step timings and guard/verifier results.
+The browser only calls the existing skills via `src/framewise/api.py`; it never ranks, filters or approves anything.
+The 3D model is illustrative (built from catalogue shape/rim/material/sizes; lens height assumed per shape).
+Photos load from the Lenskart CDN URLs in the Odin data; the synthetic fixture has none, so cards show an outline.
 
 ## Known limitations
 See `system.md §9` (decisions, measured results, cuts). Official latency/cost caps, band rule and baselines are UNVERIFIED; ODIN has no shopper size band, so the shopper declares one live and offline Hit@10 has no band filter.

@@ -60,6 +60,20 @@ CREATE TABLE IF NOT EXISTS action_request (
   guard_decision_id TEXT NOT NULL REFERENCES guard_decision(decision_id), revision INTEGER NOT NULL,
   created_at TEXT NOT NULL, UNIQUE (owner, action_kind, idempotency_key));
 CREATE UNIQUE INDEX IF NOT EXISTS ux_action_request_proposal ON action_request(proposal_id);
+CREATE TABLE IF NOT EXISTS handoff (
+  handoff_id TEXT PRIMARY KEY, owner TEXT NOT NULL, session_id TEXT NOT NULL REFERENCES session(session_id),
+  frame_ids TEXT NOT NULL, band TEXT NOT NULL, code_hash TEXT NOT NULL UNIQUE,
+  status TEXT NOT NULL CHECK (status IN ('ISSUED', 'REDEEMED', 'REVOKED')), redeemed_by TEXT, redeemed_at TEXT,
+  idempotency_key TEXT NOT NULL, idempotency_digest TEXT NOT NULL,
+  guard_decision_id TEXT NOT NULL REFERENCES guard_decision(decision_id), revision INTEGER NOT NULL,
+  created_at TEXT NOT NULL, expires_at TEXT NOT NULL, UNIQUE (owner, idempotency_key));
+CREATE TABLE IF NOT EXISTS handoff_observation (
+  event_id TEXT PRIMARY KEY, handoff_id TEXT NOT NULL REFERENCES handoff(handoff_id), associate TEXT NOT NULL,
+  offered_frame_id TEXT NOT NULL, scanned_frame_id TEXT,
+  outcome TEXT NOT NULL CHECK (outcome IN ('tried', 'unavailable', 'substituted')), substitution_reason TEXT,
+  stage TEXT NOT NULL, issue TEXT NOT NULL, liked TEXT NOT NULL,
+  supersedes TEXT UNIQUE REFERENCES handoff_observation(event_id), payload_digest TEXT NOT NULL,
+  guard_decision_id TEXT NOT NULL REFERENCES guard_decision(decision_id), created_at TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS review (
   review_id TEXT PRIMARY KEY, owner TEXT NOT NULL, session_id TEXT REFERENCES session(session_id),
   kind TEXT NOT NULL, reasons TEXT NOT NULL, status TEXT NOT NULL, guard_decision_id TEXT, created_at TEXT NOT NULL);
@@ -72,7 +86,8 @@ CREATE TABLE IF NOT EXISTS trace_step (
 """
 
 TABLES = ("shopper", "prescription_revision", "session", "preference_event", "recommendation_snapshot",
-          "swap_assessment", "action_proposal", "guard_decision", "action_request", "review", "trace_step")
+          "swap_assessment", "action_proposal", "guard_decision", "action_request", "review", "trace_step",
+          "handoff", "handoff_observation")
 
 
 def now() -> str:
